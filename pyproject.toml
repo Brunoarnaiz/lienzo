@@ -1,0 +1,73 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lienzo-v2"
+dynamic = ["version"]
+description = "A browser canvas for working with several Claude Code sessions at once, grouped in hives, each one with its own markdown notes."
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "Bruno Arnaiz"}]
+requires-python = ">=3.10"
+dependencies = []          # standard library only
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: POSIX :: Linux",
+    "Environment :: Web Environment",
+    "Natural Language :: English",
+    "License :: OSI Approved :: MIT License",
+]
+
+[project.urls]
+Homepage = "https://github.com/Brunoarnaiz/lienzo"
+Changelog = "https://github.com/Brunoarnaiz/lienzo/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+# for development: lint, types and the page tests (then: playwright install chromium)
+dev = ["ruff>=0.6", "mypy>=1.10", "playwright>=1.45"]
+
+[project.scripts]
+lienzo = "lienzo.cli:entry"
+
+[tool.setuptools]
+packages = ["lienzo"]
+
+[tool.setuptools.package-data]
+lienzo = [
+    "hook.sh",
+    "web/*.html", "web/*.css", "web/*.svg", "web/*.js", "web/*.webmanifest", "web/js/*.js", "web/vendor/*",
+    "templates/*.md", "commands/*.md", "desktop/*.in",
+]
+
+[tool.setuptools.dynamic]
+version = { attr = "lienzo.VERSION" }
+
+# ── quality ─────────────────────────────────────────────────────────────────
+[tool.ruff]
+line-length = 130
+target-version = "py310"
+extend-exclude = ["lienzo/web/vendor"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "BLE", "UP", "SIM", "PL", "RUF"]
+ignore = [
+    "E731",     # named lambdas: used for one-liners
+    "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR0917", "PLR2004",    # complexity: not by rule
+    "PLW0603",  # global: the server's watcher
+    "SIM105",   # try/except/pass reads better than contextlib.suppress here
+    "UP031",    # %-formatting is the style of the whole project
+    "RUF001", "RUF002", "RUF003",   # “guillemets” and Spanish keywords in texts and comments
+    "B008",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["PLC0415", "SIM115", "E402"]
+
+[tool.mypy]
+python_version = "3.10"
+files = ["lienzo"]
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true

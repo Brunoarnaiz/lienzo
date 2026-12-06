@@ -1,0 +1,10 @@
+{
+  "name": "Lienzo",
+  "short_name": "Lienzo",
+  "description": "A canvas for running a team of Claude Code sessions",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f5f1",
+  "theme_color": "#111111",
+  "icons": [{"src": "/web/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
+}

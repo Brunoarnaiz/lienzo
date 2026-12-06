@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+
+# worktrees de las sesiones de Claude Code
+.claude/worktrees/
+
+# capturas y registros del navegador de pruebas
+.playwright-mcp/
+capturas/
+
+# the desktop entry holds paths from this machine: `bin/lienzo install` generates it
+lienzo/desktop/*.desktop
+
+# empaquetar (uv build / pip)
+build/
+dist/
+*.egg-info/
+
+# herramientas
+.ruff_cache/
+.mypy_cache/

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Lienzo
+GenericName=Claude Code board
+Comment=Hives of Claude Code sessions, each one with its own notes
+Exec=__LIENZO__ open
+Icon=__ICON__
+Type=Application
+Terminal=false
+Categories=Development;
+Keywords=claude;agents;sessions;hive;
+StartupNotify=true
+StartupWMClass=lienzo-v2

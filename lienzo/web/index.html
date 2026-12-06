@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="lienzo-token" content="__LIENZO_TOKEN__">
+<title>Lienzo</title>
+<link rel="icon" href="/web/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/web/manifest.webmanifest">
+<meta name="theme-color" content="#111111">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/web/vendor/xterm.css">
+<link rel="stylesheet" href="/web/app.css">
+</head>
+<body>
+
+<!-- the board: drag to pan, ctrl+wheel to zoom -->
+<main id="board" aria-label="Lienzo">
+  <div id="world">
+    <svg id="lines" aria-hidden="true"></svg>
+  </div>
+</main>
+
+<!-- sidebar: hives and loose sessions -->
+<aside class="sidebar" aria-label="Index">
+  <header class="sidebar-head">
+    <h1><img src="/web/icon.svg" alt=""> Lienzo <span>v2</span></h1>
+    <div class="sub"><span class="dot" id="connection"></span><span id="summary">connecting…</span></div>
+  </header>
+  <div class="sidebar-actions">
+    <button class="btn light" id="btn-hive">+ Hive</button>
+  </div>
+  <div class="sidebar-scroll">
+    <section class="group">
+      <h3>Hives</h3>
+      <ul id="hive-list" class="list"></ul>
+    </section>
+    <section class="group">
+      <h3>Loose sessions <small>drag them into a hive</small></h3>
+      <ul id="loose-list" class="list"></ul>
+    </section>
+  </div>
+  <footer class="sidebar-foot">
+    <span id="data-dir"></span>
+    <span><kbd>/hive &lt;name&gt;</kbd> in any Claude session</span>
+  </footer>
+</aside>
+
+<div class="zoom" aria-label="Zoom">
+  <button id="zoom-out" title="Zoom out">−</button>
+  <button id="zoom-reset" title="Back to start">⌂</button>
+  <button id="zoom-in" title="Zoom in">+</button>
+</div>
+
+<!-- one session, full screen: its notes and its terminal -->
+<section id="detail" class="detail" hidden aria-modal="true" role="dialog">
+  <header class="detail-head">
+    <div class="detail-title">
+      <span class="state-dot" id="detail-dot"></span>
+      <h2 id="detail-name"></h2>
+      <span class="chip" id="detail-state"></span>
+      <span class="chip light" id="detail-hive"></span>
+    </div>
+    <div class="detail-meta" id="detail-meta"></div>
+    <div class="detail-buttons">
+      <button class="btn" id="edit-notes">Edit notes</button>
+      <button class="btn" id="save-notes" hidden>Save</button>
+      <button class="btn" id="cancel-edit" hidden>Cancel</button>
+      <button class="btn" id="remove-from-hive" title="Takes it out of the hive; its notes are kept">Remove from hive</button>
+      <button class="btn danger" id="close-session" hidden>Close session</button>
+      <button class="btn close" id="close-detail" title="Close (Esc)">✕</button>
+    </div>
+  </header>
+  <div class="detail-body">
+    <div class="detail-left">
+      <article class="md md-large" id="detail-md"></article>
+      <textarea id="notes-text" spellcheck="false" hidden></textarea>
+      <div class="detail-path" id="notes-path"></div>
+      <section class="detail-messages">
+        <h4>Messages</h4>
+        <ul id="detail-messages"></ul>
+      </section>
+    </div>
+    <div class="detail-right">
+      <div class="term-head"><span id="term-cmd">terminal</span><span id="term-status"></span></div>
+      <div id="term"></div>
+      <div class="term-notice" id="term-notice" hidden>
+        <p id="term-notice-text"></p>
+        <button class="btn light" id="term-resume" hidden>Resume it in the background here</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- dialogs -->
+<dialog id="dlg-hive" class="dlg">
+  <form method="dialog">
+    <h3>New hive</h3>
+    <label>Name <input name="name" required maxlength="60" placeholder="backend, payments, website…" autocomplete="off"></label>
+    <div class="field">Folder its sessions will work in
+      <div class="folder-picker">
+        <input type="hidden" name="folder">
+        <span class="fp-icon" aria-hidden="true"></span><span class="fp-name">Desktop</span>
+        <button type="button" class="btn mini fp-change">Change…</button>
+      </div>
+    </div>
+    <p class="err" hidden></p>
+    <menu><button value="cancel" class="btn" formnovalidate>Cancel</button><button value="ok" class="btn dark">Create</button></menu>
+  </form>
+</dialog>
+
+<dialog id="dlg-session" class="dlg">
+  <form method="dialog">
+    <h3>New session in <span class="dlg-hive-name"></span></h3>
+    <label>Name <input name="name" required maxlength="60" placeholder="api, front, tests…" autocomplete="off"></label>
+    <div class="field">Folder it will work in
+      <div class="folder-picker">
+        <input type="hidden" name="folder">
+        <span class="fp-icon" aria-hidden="true"></span><span class="fp-name">Desktop</span>
+        <button type="button" class="btn mini fp-change">Change…</button>
+      </div>
+    </div>
+    <label>Task <small>(optional: leave it empty and the session starts idle, costing nothing, until you write to it)</small>
+      <textarea name="task" rows="5" placeholder="What should it do…"></textarea></label>
+    <div class="row">
+      <label>Model
+        <select name="model">
+          <option value="">default</option>
+          <option value="opus">opus</option>
+          <option value="sonnet">sonnet</option>
+          <option value="haiku">haiku</option>
+          <option value="fable">fable</option>
+        </select></label>
+      <label>Permissions
+        <select name="permissions">
+          <option value="">default</option>
+          <option value="acceptEdits">acceptEdits</option>
+          <option value="auto">auto</option>
+          <option value="plan">plan</option>
+          <option value="manual">manual</option>
+        </select></label>
+    </div>
+    <p class="note">Launching marks this folder as trusted for Claude (as if you had answered “yes” to its trust prompt): only use folders you own.</p>
+    <p class="err" hidden></p>
+    <menu><button value="cancel" class="btn" formnovalidate>Cancel</button><button value="ok" class="btn dark">Launch</button></menu>
+  </form>
+</dialog>
+
+<dialog id="dlg-folders" class="dlg dlg-wide" aria-label="Folder browser">
+  <div class="fb">
+    <h3>Pick a folder</h3>
+    <div class="fb-shortcuts"></div>
+    <nav class="fb-crumbs" aria-label="You are here"></nav>
+    <ul class="fb-list" role="listbox"></ul>
+    <div class="fb-new" hidden>
+      <input placeholder="New folder name" maxlength="120" autocomplete="off">
+      <button type="button" class="btn dark mini fb-create">Create</button>
+      <button type="button" class="btn mini fb-new-cancel">Cancel</button>
+    </div>
+    <p class="err" hidden></p>
+    <menu>
+      <button type="button" class="btn fb-add">+ New folder</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn fb-cancel">Cancel</button>
+      <button type="button" class="btn dark fb-choose">Use this folder</button>
+    </menu>
+  </div>
+</dialog>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="/web/vendor/xterm.js"></script>
+<script src="/web/vendor/addon-fit.js"></script>
+<script src="/web/vendor/addon-unicode11.js"></script>
+<script src="/web/md.js"></script>
+<script type="module" src="/web/js/main.js"></script>
+</body>
+</html>
