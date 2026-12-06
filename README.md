@@ -71,6 +71,8 @@ with no tabs or address bar. No Chromium-based browser? It opens in your default
 |---|---|
 | **+ Hive** | Name it and pick the folder its sessions will work in. |
 | **+ session** | Name, folder, task, model and permission mode. Launches `claude --bg` with the hive's hooks; the card shows up right away. |
+| **Drag a card** | Grab it anywhere and drop it wherever you like inside its hive — it stays there. Drop it on another hive to move it, clearly outside to leave it loose on the board, or on the sidebar to take it off the board. |
+| **Resize a hive** | Drag its bottom-right corner. It never gets smaller than the cards it holds, and grows when you drop a card past its edge. |
 | **Wire** | Drag the plug under a card onto another card of the same hive. Click a wire to remove it. |
 | **Click a card** | Full-screen view: its notes (editable), its messages and its terminal. |
 | **✕ on a card** | Like `Ctrl+X` in `claude agents`: one click stops it, a second one within 3 s deletes it from the list. |

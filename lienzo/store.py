@@ -289,8 +289,14 @@ def migrate_layout(d: Any) -> Json:
 
 
 def layout() -> dict[str, dict[str, float]]:
-    """The positions: {<slug>|s:<session>: {x, y}}."""
+    """Where things sit: {<slug>: {x, y, w?, h?} (a hive), s:<session>: {x, y} (a loose card on the
+    board), c:<session>: {x, y} (a card inside its hive, relative to the hive)}."""
     return migrate_layout(read_json(config.LAYOUT))["pos"]
+
+
+def _size(x: Any) -> float | None:
+    """A width or height from the page: a number, or nothing."""
+    return float(x) if isinstance(x, (int, float)) and not isinstance(x, bool) else None
 
 
 def save_layout(put: dict | None = None, delete: Iterable[str] = ()) -> Json:
@@ -301,9 +307,17 @@ def save_layout(put: dict | None = None, delete: Iterable[str] = ()) -> Json:
         for k, v in (put or {}).items():
             if isinstance(k, str) and len(k) <= 60 and isinstance(v, dict):
                 try:
-                    d["pos"][k] = {"x": round(float(v["x"]), 1), "y": round(float(v["y"]), 1)}
+                    e = {"x": round(float(v["x"]), 1), "y": round(float(v["y"]), 1)}
                 except (KeyError, TypeError, ValueError):
                     continue
+                # a hive also has a size (w, h): moving it without one keeps the one it had
+                old = d["pos"].get(k) or {}
+                for dim in ("w", "h"):
+                    size = _size(v.get(dim))
+                    size = _size(old.get(dim)) if size is None else size
+                    if size is not None:
+                        e[dim] = round(min(max(size, 0.0), 20000.0), 1)
+                d["pos"][k] = e
         for k in delete or ():
             if isinstance(k, str):
                 d["pos"].pop(k, None)

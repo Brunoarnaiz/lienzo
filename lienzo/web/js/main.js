@@ -7,9 +7,9 @@
 //   wires.js    wires and threads (SVG)          sidebar.js   the sidebar
 //   detail.js   one session, full screen         terminal.js  claude attach over a WebSocket
 //   folders.js  the folder browser               dialogs.js   + Hive and + session
-import { $, MAX_COLS, BOARD, boardKey, el, names, panels, st, cards, toast, wiresOf } from "./base.js";
+import { $, BOARD, boardKey, cardKey, el, names, panels, st, cards, toast, wiresOf } from "./base.js";
 import { drawLines, initWires } from "./wires.js";
-import { placeNew, newPanel, paintChat } from "./hives.js";
+import { fitBody, placeCards, placeNew, newPanel, paintChat } from "./hives.js";
 import { initDialogs } from "./dialogs.js";
 import { openDetail, initDetail, paintDetail } from "./detail.js";
 import { paintSidebar } from "./sidebar.js";
@@ -43,7 +43,6 @@ export function render() {
     if ($(".path", p).textContent !== path) $(".path", p).textContent = path;
 
     const body = $(".hive-body", p);
-    body.style.setProperty("--cols", Math.max(1, Math.min(MAX_COLS, h.sessions.length)));
     if (!h.sessions.length) {
       if (!$(".hive-empty", body)) {
         body.innerHTML = "";
@@ -54,15 +53,21 @@ export function render() {
     } else {
       const v = $(".hive-empty", body);
       if (v) v.remove();
-      h.sessions.forEach((s, i) => {
+      const fresh = [];
+      for (const s of h.sessions) {
         const t = cards.get(s.id) || newCard(s.id);
         paintCard(t, s, h, nm);
-        t.classList.remove("on-board");
-        t.style.left = t.style.top = "";
         t.classList.toggle("wired", wiresOf(h, s.id).length > 0);
-        if (body.children[i] !== t) body.insertBefore(t, body.children[i] || null);
-      });
+        if (st.drag && st.drag.sid === s.id) continue;          // in the air: it lands on its own
+        t.classList.remove("on-board");
+        if (t.parentElement !== body) body.append(t);
+        const pos = S.layout[cardKey(s.id)];
+        if (pos) { t.style.left = pos.x + "px"; t.style.top = pos.y + "px"; }
+        else fresh.push(t);
+      }
+      placeCards(p, h.sessions.length, fresh);
     }
+    fitBody(p);
     paintChat(p, h, nm);
   }
   for (const [slug, p] of panels) if (!alive.has(slug)) { p.remove(); panels.delete(slug); }
@@ -74,6 +79,7 @@ export function render() {
     inUse.add(s.id);
     const t = cards.get(s.id) || newCard(s.id);
     paintCard(t, s, BOARD, nm);
+    if (st.drag && st.drag.sid === s.id) continue;
     t.classList.add("on-board");
     t.classList.remove("wired");
     if (t.parentElement !== world) world.append(t);

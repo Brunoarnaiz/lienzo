@@ -5,6 +5,22 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-06
+
+### Added
+- **Cards go wherever you drop them.** Inside a hive, cards are no longer laid out in a fixed grid
+  sorted by state: grab one anywhere and it follows the pointer (lifted, with its wires following
+  along) and stays where you let go. Positions are saved (`c:<session>` in `layout.json`). New cards
+  take the first free slot of the grid, so nothing changes until you move something.
+- **Resizable hives**: drag the bottom-right corner. A hive is never smaller than the cards it
+  holds and grows when you drop a card past its edge; its size is saved with its position.
+
+### Changed
+- Cards are dragged with the pointer instead of the browser's native drag and drop: smoother, and
+  it works at any zoom. Leaving a hive takes a clear drop away from it (a drop just past its edge
+  keeps the card in), so a slightly long drag doesn't throw a session out of its hive.
+- Cards inside a hive all have the same size, and no longer reshuffle when a session changes state.
+
 ## [0.6.0] — 2026-12-06
 
 ### Changed

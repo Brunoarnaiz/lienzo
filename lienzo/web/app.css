@@ -66,7 +66,6 @@ kbd { font: 500 11px var(--mono); background: #222; border: 1px solid #333; bord
 .plug::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--honey); }
 .card:hover .plug, .card.wired .plug, body.wiring .card.target .plug { opacity: 1; }
 .plug:hover { transform: scale(1.25); }
-.hive.has-wires .hive-body { row-gap: 48px; padding-bottom: 54px; }
 body.wiring .card { cursor: crosshair; }
 body.wiring .card:not(.target) { opacity: .45; }
 body.wiring .card.target { box-shadow: 0 0 0 2px var(--honey), 0 18px 40px -24px rgba(0, 0, 0, .7); }
@@ -77,7 +76,15 @@ body.wiring .card.target { box-shadow: 0 0 0 2px var(--honey), 0 18px 40px -24px
   content: "loose · no hive"; position: absolute; top: -20px; left: 4px; font: 600 10px var(--mono);
   letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3);
 }
-.card.dragged { opacity: .4; }
+
+/* ── a card in your hand ──────────────────────────────────────────────────── */
+.card { cursor: grab; touch-action: none; }
+.card.lifted {
+  position: absolute; width: 340px; z-index: 60; pointer-events: none; cursor: grabbing;
+  transform: rotate(-1deg) scale(1.02); transition: none; opacity: .94;
+  box-shadow: 0 40px 70px -30px rgba(0, 0, 0, .75), 0 0 0 2px var(--honey);
+}
+body.moving-card, body.moving-card * { cursor: grabbing !important; user-select: none; }
 .sidebar.over { box-shadow: inset 0 0 0 3px var(--honey); }
 @keyframes flow { to { stroke-dashoffset: -14; } }
 
@@ -146,8 +153,19 @@ body.wiring .card.target { box-shadow: 0 0 0 2px var(--honey), 0 18px 40px -24px
 .pop button:hover { background: #f4f4f2; }
 .pop button.danger { color: #b91c1c; }
 .pop-title { font: 600 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); padding: 6px 10px 4px; }
-.hive-body { padding: 16px; display: grid; grid-template-columns: repeat(var(--cols, 1), 340px); gap: 16px; align-items: stretch; }   /* same row, same height: wires hang evenly */
-.hive-empty { grid-column: 1 / -1; border: 1.5px dashed var(--line); border-radius: 12px; padding: 22px; color: var(--ink-3); text-align: center; font-size: 13px; line-height: 1.6; }
+/* the body is a free area: every card at its own spot (hives.js), all of them the same size */
+.hive-body { position: relative; }
+.hive-body > .card { position: absolute; width: 340px; height: 400px; }
+.hive-body > .card .card-md { max-height: none; min-height: 0; }
+.hive.resizing, .hive.resizing * { user-select: none; }
+/* the corner to resize it */
+.hive-grip {
+  position: absolute; right: 3px; bottom: 3px; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none;
+  border-radius: 0 0 14px 0; opacity: .55; transition: opacity .15s;
+  background: linear-gradient(135deg, transparent 0 46%, var(--ink-3) 46% 54%, transparent 54% 64%, var(--ink-3) 64% 72%, transparent 72%);
+}
+.hive:hover .hive-grip, .hive.resizing .hive-grip { opacity: 1; }
+.hive-empty { margin: 16px; border: 1.5px dashed var(--line); border-radius: 12px; padding: 22px; color: var(--ink-3); text-align: center; font-size: 13px; line-height: 1.6; }
 .hive-empty code { font: 12px var(--mono); background: #f4f4f2; padding: 1px 5px; border-radius: 4px; color: var(--ink-2); }
 .hive-chat { border-top: 1px solid var(--line); padding: 10px 18px 13px; font-size: 12px; }
 .hive-chat h4 { margin: 0 0 6px; font: 600 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }

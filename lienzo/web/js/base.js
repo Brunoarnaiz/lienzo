@@ -5,6 +5,10 @@ export const $ = (s, el = document) => el.querySelector(s);
 
 export const THREAD_LIFE = 20 * 60;        // a message is drawn as a thread for 20 minutes
 export const MAX_COLS = 3;
+// A card inside a hive sits wherever you drop it (relative to the hive's body); new ones go to the
+// first free slot of a grid of CARD_W × CARD_H with these gaps (the vertical one leaves room for wires).
+export const CARD_W = 340, CARD_H = 400, GAP_X = 16, GAP_Y = 48, PAD = 16;
+export const cardKey = (sid) => "c:" + sid;
 export const STATE_TEXT = {
   "working": "working", "needs-you": "needs you", "idle": "idle",
   "done": "done", "stopped": "stopped", "failed": "failed", "closed": "closed",
@@ -15,7 +19,8 @@ export const st = {
   S: null,
   openDetail: null,       // sid of the session open full screen
   editing: false,         // editing its notes
-  drag: null,             // the card being dragged: {sid, from, dx, dy}
+  drag: null,             // the card being dragged: {sid, from}
+  dragEnd: 0,             // dropping a card fires a click: it must not open the session
   wiring: null,           // {sid, slug, pt: {x, y}} while a wire is being drawn
   wireEnd: 0,             // dropping a wire fires a click: it must not open the session
 };

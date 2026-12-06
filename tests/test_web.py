@@ -173,6 +173,74 @@ class TestWeb(unittest.TestCase):
         self.wait_for(lambda: "s:" + sid(3) not in self.layout(), "still recorded on the board")
         expect(self.page.locator('.hive[data-slug="one"] .card')).to_have_count(2)
 
+    # ── moving cards and resizing hives ────────────────────────────────────
+    def drag_by(self, loc, dx, dy):
+        m = self.page.mouse
+        x, y = self.center(loc)
+        m.move(x, y)
+        m.down()
+        m.move(x + dx, y + dy, steps=15)
+        m.up()
+
+    def test_a_card_stays_where_you_drop_it_inside_its_hive(self):
+        live_session(1, "api")
+        live_session(2, "front")
+        self.hive("one", 1, 2)
+        self.open()
+        self.wait_for(lambda: "c:" + sid(2) in self.layout(), "new cards don't get a spot")
+        body = self.page.locator('.hive[data-slug="one"] .hive-body')
+        w0 = body.bounding_box()["width"]
+        before = self.layout()["c:" + sid(2)]
+        self.drag_by(self.card(2).locator(".card-head"), 150, 180)
+        self.wait_for(lambda: self.layout()["c:" + sid(2)]["x"] > before["x"] + 120, "the new spot isn't saved")
+        self.assertEqual(set(hives.load("one")["sessions"]), {sid(1), sid(2)})
+        expect(self.page.locator('.hive[data-slug="one"] .hive-body > .card')).to_have_count(2)
+        self.assertGreater(body.bounding_box()["width"], w0 + 100)         # the hive grew to hold it
+        expect(self.page.locator("#detail")).to_be_hidden()                # a drag isn't a click
+        # after a reload it is still there
+        self.page.reload()
+        box = self.card(2).bounding_box()
+        self.assertAlmostEqual(box["x"] - body.bounding_box()["x"], self.layout()["c:" + sid(2)]["x"], delta=3)
+
+    def test_hive_resizes_from_its_corner_but_not_smaller_than_its_cards(self):
+        live_session(1, "api")
+        self.hive("one", 1)
+        self.open()
+        body = self.page.locator('.hive[data-slug="one"] .hive-body')
+        grip = self.page.locator('.hive[data-slug="one"] .hive-grip')
+        b0 = body.bounding_box()
+        self.drag_by(grip, 300, 200)
+        self.wait_for(lambda: self.layout().get("one", {}).get("w"), "the size isn't saved")
+        b1 = body.bounding_box()
+        self.assertAlmostEqual(b1["width"], b0["width"] + 300, delta=4)
+        self.assertAlmostEqual(b1["height"], b0["height"] + 200, delta=4)
+        # moving the hive keeps its size
+        self.drag_by(self.page.locator('.hive[data-slug="one"] .hive-title'), 60, 40)
+        self.wait_for(lambda: self.layout()["one"]["x"] != 0 and self.layout()["one"].get("w"), "size lost")
+        # can't make it smaller than the card it holds
+        self.drag_by(grip, -2000, -2000)
+        self.page.wait_for_timeout(300)
+        b2, card = body.bounding_box(), self.card(1).bounding_box()
+        self.assertGreaterEqual(b2["x"] + b2["width"], card["x"] + card["width"])
+        self.assertGreaterEqual(b2["y"] + b2["height"], card["y"] + card["height"])
+
+    def test_a_card_leaves_its_hive_only_with_a_clear_drop_away(self):
+        live_session(1, "api")
+        live_session(2, "front")
+        self.hive("one", 1, 2)
+        self.open()
+        hive = self.page.locator('.hive[data-slug="one"]')
+        # just past the right edge: it stays in (and the hive grows)
+        h, c = hive.bounding_box(), self.card(2).bounding_box()
+        self.drag_by(self.card(2).locator(".card-head"), h["x"] + h["width"] + 20 - (c["x"] + c["width"] / 2), 0)
+        self.page.wait_for_timeout(400)
+        self.assertIn(sid(2), hives.load("one")["sessions"])
+        # far away: loose on the board
+        self.drag_by(self.card(2).locator(".card-head"), 0, hive.bounding_box()["height"] + 300)
+        self.wait_for(lambda: sid(2) not in hives.load("one")["sessions"], "didn't leave the hive")
+        self.wait_for(lambda: "s:" + sid(2) in self.layout(), "not placed on the board")
+        expect(self.page.locator(".card.on-board")).to_have_count(1)
+
     # ── zoom ───────────────────────────────────────────────────────────────
     def test_zoom_stays_sharp(self):
         live_session(1, "api")

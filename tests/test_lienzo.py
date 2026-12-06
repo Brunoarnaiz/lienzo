@@ -798,6 +798,19 @@ class TestMarkdown(unittest.TestCase):
 
 
 
+
+class TestLayout(unittest.TestCase):
+    def setUp(self):
+        reset()
+
+    def test_hive_size_is_kept_when_the_hive_moves(self):
+        store.save_layout({"one": {"x": 10, "y": 20, "w": 900, "h": 640}, "c:" + sid(1): {"x": 16, "y": 16}})
+        store.save_layout({"one": {"x": 50, "y": 60}})
+        self.assertEqual(store.layout()["one"], {"x": 50.0, "y": 60.0, "w": 900.0, "h": 640.0})
+        self.assertEqual(store.layout()["c:" + sid(1)], {"x": 16.0, "y": 16.0})
+        store.save_layout({"one": {"x": 50, "y": 60, "w": -5, "h": "big"}})
+        self.assertEqual(store.layout()["one"], {"x": 50.0, "y": 60.0, "w": 0.0, "h": 640.0})
+
 class TestOpenWindow(unittest.TestCase):
     """`lienzo open`: the board in an app window of a Chromium-based browser, or a tab."""
 

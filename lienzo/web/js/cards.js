@@ -1,30 +1,122 @@
-// cards.js — each session's card: painting it, dragging it (to another hive, onto the board or to
-// the sidebar) and closing its session like Ctrl+X in `claude agents`.
-import { $, STATE_TEXT, api, find, boardKey, el, onBoard, painted, ago, st, cards, toast } from "./base.js";
-import { startWire } from "./wires.js";
+// cards.js — each session's card: painting it, dragging it (anywhere inside its hive, to another
+// hive, onto the board or to the sidebar) and closing its session like Ctrl+X in `claude agents`.
+import { $, STATE_TEXT, api, find, boardKey, cardKey, el, onBoard, painted, panels, ago, st, cards, toast } from "./base.js";
+import { drawLines, startWire } from "./wires.js";
 import { openDetail, closeDetail } from "./detail.js";
-import { refresh } from "./main.js";
-import { board, view } from "./view.js";
+import { addToHive, bodyOrigin } from "./hives.js";
+import { refresh, render } from "./main.js";
+import { board, toWorld, view, world } from "./view.js";
 
 export function newCard(sid) {
   const t = el("article", "card");
   t.dataset.sid = sid;
   t.tabIndex = 0;
-  t.draggable = true;
-  t.addEventListener("click", () => { if (Date.now() - st.wireEnd > 400) openDetail(t.dataset.sid); });
-  t.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target === t) openDetail(t.dataset.sid); });
-  t.addEventListener("dragstart", (e) => {
-    if (st.wiring) { e.preventDefault(); return; }
-    const [h] = find(t.dataset.sid);
-    const r = t.getBoundingClientRect();
-    st.drag = { sid: t.dataset.sid, from: (h && h.slug) || "board", dx: (e.clientX - r.left) / view.z, dy: (e.clientY - r.top) / view.z };
-    e.dataTransfer.setData("text/x-session", t.dataset.sid);
-    e.dataTransfer.effectAllowed = "copyMove";
-    t.classList.add("dragged");
+  t.addEventListener("click", () => {
+    if (Date.now() - st.wireEnd > 400 && Date.now() - st.dragEnd > 300) openDetail(t.dataset.sid);
   });
-  t.addEventListener("dragend", () => { t.classList.remove("dragged"); st.drag = null; });
+  t.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target === t) openDetail(t.dataset.sid); });
+  t.addEventListener("pointerdown", (e) => grab(e, t));
   cards.set(sid, t);
   return t;
+}
+
+// ── dragging a card ─────────────────────────────────────────────────────
+// It follows the pointer (on the board's own layer, so it can cross hives) and lands wherever you
+// let go: inside its hive it just stays there; on another hive it joins it; on the board it becomes
+// a loose card; on the sidebar it leaves the board. Letting go just outside its own hive (within
+// STAY) keeps it in: leaving a hive takes a clear drop away from it.
+const STAY = 80;
+const NUDGE = 5;          // px the pointer has to travel before it is a drag and not a click
+
+function grab(ev, t) {
+  if (ev.button !== 0 || st.wiring || ev.target.closest("button, a, input, textarea, .plug")) return;
+  ev.preventDefault();                       // no text selection, no native drag
+  const sid = t.dataset.sid, x0 = ev.clientX, y0 = ev.clientY;
+  let lifted = false, off = null, target = null;
+  const lift = () => {
+    const [h] = find(sid);
+    const r = t.getBoundingClientRect(), at = toWorld({ clientX: r.left, clientY: r.top }), p = toWorld(ev);
+    off = { x: p.x - at.x, y: p.y - at.y };
+    st.drag = { sid, from: (h && h.slug) || "board" };
+    t.style.height = r.height / view.z + "px";
+    t.classList.add("lifted");
+    document.body.classList.add("moving-card");
+    world.append(t);
+    lifted = true;
+  };
+  const move = (e) => {
+    if (!lifted) {
+      if (Math.hypot(e.clientX - x0, e.clientY - y0) < NUDGE) return;
+      lift();
+    }
+    const p = toWorld(e);
+    t.style.left = p.x - off.x + "px";
+    t.style.top = p.y - off.y + "px";
+    target = dropTarget(e, st.drag.from);
+    for (const q of panels.values()) q.classList.toggle("over", target.kind === "hive" && q.dataset.slug === target.slug);
+    $(".sidebar").classList.toggle("over", target.kind === "sidebar");
+    drawLines();
+  };
+  const drop = async (e) => {
+    removeEventListener("pointermove", move);
+    removeEventListener("pointerup", drop);
+    removeEventListener("pointercancel", drop);
+    if (!lifted) return;
+    st.dragEnd = Date.now();
+    for (const q of panels.values()) q.classList.remove("over");
+    $(".sidebar").classList.remove("over");
+    document.body.classList.remove("moving-card");
+    const at = { x: parseFloat(t.style.left), y: parseFloat(t.style.top) };
+    try {
+      if (e.type === "pointerup" && target) await land(sid, st.drag.from, target, at);
+    } finally {
+      t.classList.remove("lifted");
+      t.style.height = "";
+      st.drag = null;
+      render();
+    }
+  };
+  addEventListener("pointermove", move);
+  addEventListener("pointerup", drop);
+  addEventListener("pointercancel", drop);
+}
+
+// what is under the pointer: {kind: "hive", slug} | {kind: "sidebar"} | {kind: "board"}
+function dropTarget(e, from) {
+  const under = document.elementFromPoint(e.clientX, e.clientY);       // the lifted card lets it through
+  if (under && under.closest(".sidebar")) return { kind: "sidebar" };
+  const hive = under && under.closest(".hive");
+  if (hive) return { kind: "hive", slug: hive.dataset.slug };
+  const own = panels.get(from);
+  if (own) {
+    const r = own.getBoundingClientRect(), m = Math.max(40, STAY * view.z);
+    if (e.clientX > r.left - m && e.clientX < r.right + m && e.clientY > r.top - m && e.clientY < r.bottom + m) {
+      return { kind: "hive", slug: from };
+    }
+  }
+  return { kind: "board" };
+}
+
+async function land(sid, from, target, at) {
+  const forget = st.S.layout[cardKey(sid)] ? [cardKey(sid)] : [];
+  if (target.kind === "hive") {
+    const o = bodyOrigin(panels.get(target.slug));
+    const pos = { x: Math.max(0, Math.round(at.x - o.x)), y: Math.max(0, Math.round(at.y - o.y)) };
+    if (target.slug !== from) return addToHive(target.slug, sid, pos);
+    st.S.layout[cardKey(sid)] = pos;                       // moved inside its own hive
+    return api("/api/layout", { pos: { [cardKey(sid)]: pos } }).catch((err) => toast(err.message, true));
+  }
+  if (target.kind === "board") {
+    if (forget.length) { delete st.S.layout[cardKey(sid)]; await api("/api/layout", { delete: forget }).catch(() => {}); }
+    return putOnBoard(sid, from, at.x, at.y);
+  }
+  // the sidebar: out of its hive (or off the board), it stays only in the list
+  try {
+    if (from !== "board") { await api("/api/hive", { action: "remove", id: sid }); toast("out of the hive (its notes are kept)"); }
+    if (forget.length) { delete st.S.layout[cardKey(sid)]; await api("/api/layout", { delete: forget }); }
+    if (onBoard(sid)) await takeOffBoard(sid);
+  } catch (err) { toast(err.message, true); }
+  return refresh();
 }
 
 // ── closing a session ───────────────────────────────────────────────────
@@ -107,6 +199,7 @@ export function paintCard(t, s, h, nm) {
 
 // ── loose sessions on the board ─────────────────────────────────────────
 export async function putOnBoard(sid, from, x, y) {
+  st.S.layout[boardKey(sid)] = { x: Math.round(x), y: Math.round(y) };     // so it doesn't jump back while saving
   try {
     if (from && from !== "board") await api("/api/hive", { action: "remove", id: sid });
     const pos = { x: Math.round(x), y: Math.round(y) };
@@ -124,28 +217,13 @@ export async function takeOffBoard(sid) {
 
 const carriesSession = (e) => e.dataTransfer && e.dataTransfer.types.includes("text/x-session");
 
+// a loose session dragged from the sidebar (native drag and drop) onto the board
 export function initCards() {
   board.addEventListener("dragover", (e) => { if (carriesSession(e)) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; } });
   board.addEventListener("drop", (e) => {
     if (!carriesSession(e)) return;
     e.preventDefault();
-    const sid = e.dataTransfer.getData("text/x-session");
-    const a = st.drag && st.drag.sid === sid ? st.drag : { from: null, dx: 170, dy: 20 };
-    putOnBoard(sid, a.from, (e.clientX - view.x) / view.z - a.dx, (e.clientY - view.y) / view.z - a.dy);
-  });
-  // dropping it on the sidebar: it leaves its hive or the board and stays only in the list
-  const side = $(".sidebar");
-  side.addEventListener("dragover", (e) => { if (carriesSession(e) && st.drag) { e.preventDefault(); side.classList.add("over"); } });
-  side.addEventListener("dragleave", (e) => { if (!side.contains(e.relatedTarget)) side.classList.remove("over"); });
-  side.addEventListener("drop", async (e) => {
-    side.classList.remove("over");
-    if (!carriesSession(e) || !st.drag) return;
-    e.preventDefault();
-    const { sid, from } = st.drag;
-    try {
-      if (from !== "board") { await api("/api/hive", { action: "remove", id: sid }); toast("out of the hive (its notes are kept)"); }
-      if (onBoard(sid)) await takeOffBoard(sid);
-    } catch (err) { toast(err.message, true); }
-    refresh();
+    const p = toWorld(e);
+    putOnBoard(e.dataTransfer.getData("text/x-session"), null, p.x - 170, p.y - 20);
   });
 }
