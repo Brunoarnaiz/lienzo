@@ -98,13 +98,13 @@ def create(name: str, folder: str | None = None) -> Hive:
     name = " ".join(str(name or "").split())[:60]
     slug = slugify(name)
     if not slug:
-        raise ValueError("the hive needs a name with at least one letter or number")
+        raise ValueError("la colmena necesita un nombre con al menos una letra o un número")
     folder = os.path.abspath(os.path.expanduser(folder)) if folder else config.DESKTOP
     if not os.path.isdir(folder):
-        raise ValueError("the folder %s does not exist" % folder)
+        raise ValueError("la carpeta %s no existe" % folder)
     with lock():
         if load(slug):
-            raise ValueError("there is already a hive “%s”" % slug)
+            raise ValueError("ya hay una colmena «%s»" % slug)
         c: Hive = {"format": store.HIVE_FORMAT, "name": name, "slug": slug, "folder": folder,
                    "created": now(), "sessions": {}, "wires": []}
         save(c)
@@ -117,7 +117,7 @@ def delete(slug: str) -> Json:
     with lock():
         c = load(slug)
         if not c:
-            raise ValueError("there is no hive “%s”" % slug)
+            raise ValueError("no hay ninguna colmena «%s»" % slug)
         os.makedirs(config.TRASH, exist_ok=True)
         target = os.path.join(config.TRASH, "%s-%s" % (slug, time.strftime("%Y%m%d-%H%M%S")))
         shutil.move(hive_dir(slug), target)
@@ -127,11 +127,11 @@ def delete(slug: str) -> Json:
 def rename(slug: str, name: str) -> Hive:
     name = " ".join(str(name or "").split())[:60]
     if not name:
-        raise ValueError("the name is missing")
+        raise ValueError("falta el nombre")
     with lock():
         c = load(slug)
         if not c:
-            raise ValueError("there is no hive “%s”" % slug)
+            raise ValueError("no hay ninguna colmena «%s»" % slug)
         c["name"] = name
         save(c)
     return c
@@ -154,7 +154,7 @@ def _notes(c: Hive, sid: str) -> str:
     """The path of the notes of a session that is in hive c."""
     path = notes_path(c, sid)
     if not path:
-        raise ValueError("that session is not in the hive “%s”" % c.get("name"))
+        raise ValueError("esa sesión no está en la colmena «%s»" % c.get("name"))
     return path
 
 
@@ -175,11 +175,11 @@ def read_notes(c: Hive, sid: str) -> str:
 def write_notes(sid: str, text: Any) -> Json:
     text = str(text or "")
     if len(text.encode("utf-8")) > MAX_NOTES:
-        raise ValueError("the notes are over %d KB" % (MAX_NOTES // 1024))
+        raise ValueError("las notas pasan de %d KB" % (MAX_NOTES // 1024))
     with lock():
         c = of_session(sid)
         if not c:
-            raise ValueError("that session is not in any hive")
+            raise ValueError("esa sesión no está en ninguna colmena")
         _write(_notes(c, sid), text)
     return {"ok": True}
 
@@ -189,14 +189,14 @@ def write_notes(sid: str, text: Any) -> Json:
 def add(slug: str, sid: str, name: str | None = None, cwd: str | None = None, origin: str = "lienzo") -> Hive:
     """Puts a session in a hive (if it was in another one, it moves with its notes). Idempotent."""
     if not re.match(r"^[0-9a-f-]{8,64}$", sid or ""):
-        raise ValueError("I don't know that session")
+        raise ValueError("no conozco esa sesión")
     s = sessions.all().get(sid) or {}
     name = name or s.get("name") or sid[:8]
     cwd = cwd or s.get("cwd") or sessions.transcript_folder(sid) or ""
     with lock():
         c = load(slug)
         if not c:
-            raise ValueError("there is no hive “%s”" % slug)
+            raise ValueError("no hay ninguna colmena «%s»" % slug)
         if sid in c["sessions"]:
             return c
         old = of_session(sid)
@@ -233,7 +233,7 @@ def remove(sid: str) -> Json:
     with lock():
         c = of_session(sid)
         if not c:
-            raise ValueError("that session is not in any hive")
+            raise ValueError("esa sesión no está en ninguna colmena")
         path = notes_path(c, sid)
         if path and os.path.exists(path):
             target = os.path.join(hive_dir(c["slug"]), "notes", "loose", os.path.basename(path))
@@ -273,11 +273,11 @@ def connect(slug: str, a: str, b: str) -> Json:
     with lock():
         c = load(slug)
         if not c:
-            raise ValueError("there is no hive “%s”" % slug)
+            raise ValueError("no hay ninguna colmena «%s»" % slug)
         if a == b:
-            raise ValueError("a wire joins two different sessions")
+            raise ValueError("una conexión une dos sesiones distintas")
         if a not in c["sessions"] or b not in c["sessions"]:
-            raise ValueError("only sessions of the same hive can be wired")
+            raise ValueError("solo se pueden conectar sesiones de la misma colmena")
         current = wires(c)
         if _pair(a, b) not in current:
             current.append(_pair(a, b))
@@ -290,7 +290,7 @@ def disconnect(slug: str, a: str, b: str) -> Json:
     with lock():
         c = load(slug)
         if not c:
-            raise ValueError("there is no hive “%s”" % slug)
+            raise ValueError("no hay ninguna colmena «%s»" % slug)
         c["wires"] = [p for p in wires(c) if p != _pair(a, b)]
         save(c)
     return {"ok": True, "wires": c["wires"]}

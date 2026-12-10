@@ -71,7 +71,7 @@ class TestWeb(unittest.TestCase):
 
     def open(self):
         self.page.goto(self.base + "/")
-        expect(self.page.locator("#summary")).not_to_contain_text("connecting")
+        expect(self.page.locator("#summary")).not_to_contain_text("conectando")
 
     def card(self, n):
         return self.page.locator('.card[data-sid="%s"]' % sid(n))
@@ -111,9 +111,9 @@ class TestWeb(unittest.TestCase):
         self.open()
         expect(self.page.locator('.hive[data-slug="one"] .card')).to_have_count(2)
         expect(self.card(1).locator(".card-md h1")).to_have_text("api")
-        expect(self.page.locator(".hive .path")).to_contain_text("no wires: everyone talks to everyone")
+        expect(self.page.locator(".hive .path")).to_contain_text("sin conexiones: todas hablan con todas")
         expect(self.page.locator("#loose-list li")).to_contain_text(["free"])
-        expect(self.page.locator("#summary")).to_contain_text("1 hive · 2 sessions")
+        expect(self.page.locator("#summary")).to_contain_text("1 colmena · 2 sesiones")
 
     def test_seven_sessions_in_one_hive(self):
         for n in range(1, 8):
@@ -141,7 +141,7 @@ class TestWeb(unittest.TestCase):
         self.mouse_drag(self.card(1).locator(".plug"), self.card(2))
         self.wait_for(lambda: hives.wires(hives.load("one")) == [sorted([sid(1), sid(2)])], "no wire")
         expect(self.page.locator("#lines .wire-g")).to_have_count(1)
-        expect(self.page.locator(".hive .path")).to_contain_text("1 wire")
+        expect(self.page.locator(".hive .path")).to_contain_text("1 conexión")
         expect(self.page.locator("#detail")).to_be_hidden()          # dropping the wire doesn't open the session
         self.page.locator("#lines .wire-g .wire-hit").dispatch_event("click")
         self.wait_for(lambda: hives.wires(hives.load("one")) == [], "the wire is still there")
@@ -155,10 +155,26 @@ class TestWeb(unittest.TestCase):
         self.hive("two", 3)
         self.open()
         self.mouse_drag(self.card(1).locator(".plug"), self.card(3))
-        expect(self.page.locator("#toast")).to_contain_text("same hive")
+        expect(self.page.locator("#toast")).to_contain_text("misma colmena")
         self.assertEqual(hives.wires(hives.load("one")), [])
 
     # ── loose sessions on the board ────────────────────────────────────────
+    def test_new_hive_with_enter_creates_it_and_cancel_does_not(self):
+        """Intro en el nombre crea la colmena: antes el botón por defecto del formulario era Cancelar
+        (el primero de envío en el DOM) y el diálogo se cerraba sin crear nada."""
+        self.open()
+        self.page.click("#btn-hive")
+        self.page.fill("#dlg-hive input[name=name]", "con intro")
+        self.page.press("#dlg-hive input[name=name]", "Enter")
+        expect(self.page.locator("#dlg-hive")).not_to_have_attribute("open", "")
+        expect(self.page.locator("#hive-list")).to_contain_text("con intro")
+        self.assertEqual([c["slug"] for c in hives.list_hives()], ["con-intro"])
+        self.page.click("#btn-hive")
+        self.page.fill("#dlg-hive input[name=name]", "cancelada")
+        self.page.click("#dlg-hive .dlg-cancel")
+        expect(self.page.locator("#dlg-hive")).not_to_have_attribute("open", "")
+        self.assertEqual([c["slug"] for c in hives.list_hives()], ["con-intro"])
+
     def test_loose_session_to_the_board_and_then_into_a_hive(self):
         live_session(1, "api")
         live_session(3, "free")

@@ -38,8 +38,8 @@ export function render() {
     if (h2.contentEditable !== "true" && h2.textContent !== h.name) h2.textContent = h.name;
     const nw = (h.wires || []).length;
     p.classList.toggle("has-wires", nw > 0);
-    const path = h.folder + " · " + h.sessions.length + (h.sessions.length === 1 ? " session" : " sessions") +
-      (nw ? " · " + nw + (nw === 1 ? " wire" : " wires") : h.sessions.length > 1 ? " · no wires: everyone talks to everyone" : "");
+    const path = h.folder + " · " + h.sessions.length + (h.sessions.length === 1 ? " sesión" : " sesiones") +
+      (nw ? " · " + nw + (nw === 1 ? " conexión" : " conexiones") : h.sessions.length > 1 ? " · sin conexiones: todas hablan con todas" : "");
     if ($(".path", p).textContent !== path) $(".path", p).textContent = path;
 
     const body = $(".hive-body", p);
@@ -47,7 +47,7 @@ export function render() {
       if (!$(".hive-empty", body)) {
         body.innerHTML = "";
         const v = el("div", "hive-empty");
-        v.innerHTML = "No sessions yet.<br>Launch one with <b>+ session</b>, drag a loose one here,<br>or type <code>/hive " + h.slug + "</code> in any Claude session.";
+        v.innerHTML = "Aún no hay sesiones.<br>Lanza una con <b>+ sesión</b>, arrastra aquí una suelta<br>o escribe <code>/hive " + h.slug + "</code> en cualquier sesión de Claude.";
         body.append(v);
       }
     } else {
@@ -104,13 +104,13 @@ function newVersion(v) {
   if (v === version) return false;
   const busy = st.editing || document.querySelector("dialog[open]") || terminalConnected();
   if (!busy) { location.reload(); return true; }
-  if (!warned) { warned = true; toast("Lienzo was updated to " + v + ": reload the page when you are done"); }
+  if (!warned) { warned = true; toast("Lienzo se actualizó a la " + v + ": recarga la página cuando termines"); }
   return false;
 }
 
 function connected(yes) {
   $("#connection").classList.toggle("off", !yes);
-  if (!yes) $("#summary").textContent = "can't reach the server";
+  if (!yes) $("#summary").textContent = "no llego al servidor";
 }
 
 function receive(S) {

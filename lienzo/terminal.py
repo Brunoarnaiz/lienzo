@@ -185,13 +185,13 @@ class WS:
 def session(ws, sid, resume=False, cols=100, rows=30):
     """The whole life of a /api/term WebSocket: from the requested session until it closes."""
     if not _slots.acquire(blocking=False):
-        ws.text({"t": "error", "msg": "there are already %d terminals open on the board: close one" % MAX_TERMS})
+        ws.text({"t": "error", "msg": "ya hay %d terminales abiertas en el lienzo: cierra una" % MAX_TERMS})
         return ws.close()
     try:
         try:
             p = plan(sid, resume)
             if p.get("resume"):
-                ws.text({"t": "info", "msg": "resuming it in the background: claude --bg --resume " + sid})
+                ws.text({"t": "info", "msg": "reanudándola en segundo plano: claude --bg --resume " + sid})
                 try:
                     job, cwd = launch.resume(sid)
                 except ValueError as exc:

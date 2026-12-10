@@ -5,6 +5,19 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.1] — 2026-12-10
+
+### Fixed
+- **Pressing Enter in “New hive” / “New session” closed the dialog without creating anything.**
+  The first submit button of the form was Cancel, and Enter submits with the form's default button
+  (the first one in the DOM). Cancel is now `type="button"` and closes the dialog itself, so Enter
+  creates the hive or launches the session.
+
+### Changed
+- **The page is in Spanish**: every label, toast and tooltip, and the errors the server returns to
+  the page (hives, folders, launching, the terminal). The `lienzo` CLI and `/hive` stay in English:
+  Claude reads them, and `/hive` relies on “COULD NOT JOIN”.
+
 ## [0.7.0] — 2026-12-06
 
 ### Added

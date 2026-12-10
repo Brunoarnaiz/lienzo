@@ -10,8 +10,8 @@ export const MAX_COLS = 3;
 export const CARD_W = 340, CARD_H = 400, GAP_X = 16, GAP_Y = 48, PAD = 16;
 export const cardKey = (sid) => "c:" + sid;
 export const STATE_TEXT = {
-  "working": "working", "needs-you": "needs you", "idle": "idle",
-  "done": "done", "stopped": "stopped", "failed": "failed", "closed": "closed",
+  "working": "trabajando", "needs-you": "te necesita", "idle": "en reposo",
+  "done": "terminada", "stopped": "parada", "failed": "falló", "closed": "cerrada",
 };
 
 // Page state. `S` is the last /api/state; the rest is what is going on right now.
@@ -39,10 +39,10 @@ export function el(tag, cls, txt) {
 export function ago(ts) {
   if (!ts) return "";
   const s = Math.max(0, Date.now() / 1000 - ts);
-  if (s < 60) return "now";
-  if (s < 3600) return Math.floor(s / 60) + " min ago";
-  if (s < 86400) return Math.floor(s / 3600) + " h ago";
-  return Math.floor(s / 86400) + " d ago";
+  if (s < 60) return "ahora";
+  if (s < 3600) return "hace " + Math.floor(s / 60) + " min";
+  if (s < 86400) return "hace " + Math.floor(s / 3600) + " h";
+  return "hace " + Math.floor(s / 86400) + " d";
 }
 
 let toastT = null;

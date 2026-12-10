@@ -23,7 +23,7 @@ function termNotice(msg, resumable) {
 export function connectTerm(sid, resume) {
   closeTerm();
   $("#term-cmd").textContent = "terminal";
-  $("#term-status").textContent = "connecting…";
+  $("#term-status").textContent = "conectando…";
   term = new Terminal({
     fontFamily: '"IBM Plex Mono", "Ubuntu Mono", monospace', fontSize: 13, cursorBlink: true, scrollback: 5000,
     allowProposedApi: true, theme: { background: "#0b0b0b", foreground: "#f3f3f3", cursor: "#f5b83d", selectionBackground: "#5a4a20" },
@@ -43,17 +43,17 @@ export function connectTerm(sid, resume) {
     let m;
     try { m = JSON.parse(ev.data); } catch (e) { return; }
     if (m.t === "info") {
-      if (m.cmd) { $("#term-cmd").textContent = "$ " + m.cmd; $("#term-status").textContent = "connected"; term.focus(); }
+      if (m.cmd) { $("#term-cmd").textContent = "$ " + m.cmd; $("#term-status").textContent = "conectada"; term.focus(); }
       else term.write("\x1b[2m" + m.msg.replace(/\n/g, "\r\n") + "\x1b[0m\r\n");
     } else if (m.t === "error") {
       $("#term-status").textContent = "";
       termNotice(m.msg, m.resumable);
     } else if (m.t === "end") {
-      $("#term-status").textContent = "disconnected";
-      termNotice("The terminal let go (the session keeps running in the background).", false);
+      $("#term-status").textContent = "desconectada";
+      termNotice("La terminal se soltó (la sesión sigue en marcha en segundo plano).", false);
     }
   };
-  ws.onclose = () => { if ($("#term-status").textContent === "connected") $("#term-status").textContent = "disconnected"; };
+  ws.onclose = () => { if ($("#term-status").textContent === "conectada") $("#term-status").textContent = "desconectada"; };
   term.onData((d) => { if (ws && ws.readyState === 1) ws.send(enc.encode(d)); });
   term.onBinary((d) => { if (ws && ws.readyState === 1) ws.send(Uint8Array.from(d, (ch) => ch.charCodeAt(0) & 255)); });
   ro = new ResizeObserver(() => {

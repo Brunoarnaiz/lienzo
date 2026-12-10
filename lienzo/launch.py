@@ -46,7 +46,7 @@ def _run(args, cwd):
         r = subprocess.run([config.claude_bin(), "--bg", *args], cwd=cwd, env=env(),
                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120, check=False)
     except (OSError, subprocess.SubprocessError) as exc:
-        raise ValueError("couldn't run claude: %s" % exc) from exc
+        raise ValueError("no pude ejecutar claude: %s" % exc) from exc
     return r, ((r.stdout or "") + (r.stderr or "")).strip()
 
 
@@ -66,13 +66,13 @@ def bg(args: list[str], cwd: str | None) -> tuple[str, str]:
     job = job_of(output)
     if r.returncode and "not trusted" in output:
         raise ValueError(
-            "Claude still doesn't trust the folder “%s” even though I recorded it as trusted. "
-            "Open it once by hand in that folder (in a terminal: cd %s && claude), answer that you trust it, "
-            "close it and launch the session from here again."
+            "Claude sigue sin fiarse de la carpeta «%s» aunque la apunté como de confianza. "
+            "Ábrelo una vez a mano en esa carpeta (en una terminal: cd %s && claude), contesta que te fías, "
+            "ciérralo y vuelve a lanzar la sesión desde aquí."
             % (folders.pretty(folder(cwd)), shlex.quote(folder(cwd))))
     if r.returncode or not job:
-        last = output.splitlines()[-1][:400] if output else "it said nothing"
-        raise ValueError("claude --bg exited with code %d: %s" % (r.returncode, last))
+        last = output.splitlines()[-1][:400] if output else "no dijo nada"
+        raise ValueError("claude --bg terminó con código %d: %s" % (r.returncode, last))
     return job, output
 
 
@@ -95,11 +95,11 @@ def flags(slug: str, name: str | None = None, model: str | None = None, permissi
         out += ["-n", name]
     if model:
         if not MODEL.match(model):
-            raise ValueError("that doesn't look like a model: %r" % model)
+            raise ValueError("eso no parece un modelo: %r" % model)
         out += ["--model", model]
     if permissions:
         if permissions not in PERMISSIONS:
-            raise ValueError("unknown permission mode: %r" % permissions)
+            raise ValueError("modo de permisos desconocido: %r" % permissions)
         out += ["--permission-mode", permissions]
     return out
 
@@ -109,18 +109,18 @@ def launch(slug: str, name: str, cwd: str | None = None, task: str = "", model: 
     """Opens a new background session in the hive. Returns {"job", "id", "name"}."""
     c = hives.load(slug)
     if not c:
-        raise ValueError("there is no hive “%s”" % slug)
+        raise ValueError("no hay ninguna colmena «%s»" % slug)
     name = " ".join(str(name or "").split())[:60]
     if not name:
-        raise ValueError("give the session a name")
+        raise ValueError("ponle un nombre a la sesión")
     # with two sessions of the same name, a message by name wouldn't know which one it is for
     ses = sessions.all()
     if any(((ses.get(o) or {}).get("name") or r.get("name") or "").lower() == name.lower()
            for o, r in c["sessions"].items()):
-        raise ValueError("there is already a session “%s” in the hive: give it another name" % name)
+        raise ValueError("ya hay una sesión «%s» en la colmena: ponle otro nombre" % name)
     cwd = os.path.abspath(os.path.expanduser(cwd)) if cwd else c["folder"]
     if not os.path.isdir(cwd):
-        raise ValueError("the folder %s does not exist" % cwd)
+        raise ValueError("la carpeta %s no existe" % cwd)
     task = str(task or "").strip()
     # No task, no message: the session opens idle (“idle — send a prompt to start”) and spends
     # nothing until you write to it from its session view. Its role in the hive reaches it anyway,
@@ -142,7 +142,7 @@ def resume(sid: str) -> tuple[str, str]:
     c = hives.of_session(sid)
     cwd = s.get("cwd") or ((c or {}).get("sessions", {}).get(sid) or {}).get("cwd") or sessions.transcript_folder(sid)
     if not cwd:
-        raise ValueError("I can't find its conversation in %s/projects" % config.tilde(config.CLAUDE))
+        raise ValueError("no encuentro su conversación en %s/projects" % config.tilde(config.CLAUDE))
     extra = flags(c["slug"]) if c else []
     job, output = bg(["--resume", sid, *extra], cwd)
     return job_of(output, sid) or job, cwd
@@ -160,7 +160,7 @@ def _claude(*args: str) -> tuple[int, str]:
         r = subprocess.run([config.claude_bin(), *args], env=env(), stdin=subprocess.DEVNULL,
                            capture_output=True, text=True, timeout=60, check=False)
     except (OSError, subprocess.SubprocessError) as exc:
-        raise ValueError("couldn't run claude %s: %s" % (args[0], exc)) from exc
+        raise ValueError("no pude ejecutar claude %s: %s" % (args[0], exc)) from exc
     output = ((r.stdout or "") + (r.stderr or "")).strip()
     return r.returncode, output
 
@@ -178,19 +178,19 @@ def close(sid: str, delete: bool = False) -> dict:
     A session open in a regular terminal is not closed from here: it is somebody's window."""
     s = sessions.all().get(sid)
     if not s:
-        raise ValueError("I don't know that session")
+        raise ValueError("no conozco esa sesión")
     job = str(s.get("job") or "")
     if s.get("kind") != "job" or not JOB.match(job):
-        raise ValueError("it is open in a regular terminal: close it in its window (/exit or Ctrl+D)")
+        raise ValueError("está abierta en una terminal normal: ciérrala en su ventana (/exit o Ctrl+D)")
     if s.get("alive"):
         code, output = _claude("stop", job)
         if code:
-            raise ValueError("claude stop exited with code %d: %s" % (code, _last(output)))
+            raise ValueError("claude stop terminó con código %d: %s" % (code, _last(output)))
     if not delete:
         return {"ok": True, "job": job, "done": "stopped"}
     code, output = _claude("rm", job)
     if code:
-        raise ValueError("Claude won't remove it from the list: %s" % _last(output, 400))
+        raise ValueError("Claude no la quita de la lista: %s" % _last(output, 400))
     if hives.of_session(sid):
         hives.remove(sid)
     return {"ok": True, "job": job, "done": "deleted"}

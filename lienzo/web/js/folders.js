@@ -5,9 +5,9 @@ import { $, api, el, st, toast } from "./base.js";
 export function pretty(path) {
   if (!path || !st.S) return path || "";
   const home = st.S.home, desk = st.S.desktop;
-  if (path === home) return "Home";
-  if (path === desk) return "Desktop";
-  if (path.startsWith(desk + "/")) return "Desktop › " + path.slice(desk.length + 1).split("/").join(" › ");
+  if (path === home) return "Carpeta personal";
+  if (path === desk) return "Escritorio";
+  if (path.startsWith(desk + "/")) return "Escritorio › " + path.slice(desk.length + 1).split("/").join(" › ");
   if (path.startsWith(home + "/")) return path.slice(home.length + 1).split("/").join(" › ");
   return path;
 }
@@ -46,25 +46,25 @@ export function browseFolders(start) {
     if (r.up) {
       const li = el("li", "up");
       li.tabIndex = 0;
-      li.append(el("span", "arrow", "↰"), el("span", "name", "Up"));
+      li.append(el("span", "arrow", "↰"), el("span", "name", "Subir"));
       li.onclick = () => go(r.up);
       list.append(li);
     }
     for (const f of r.folders) {
       const li = el("li");
       li.tabIndex = 0;
-      li.title = "Open “" + f.name + "”";
+      li.title = "Abrir «" + f.name + "»";
       li.append(el("span", "fb-icon"), el("span", "name", f.name));
-      if (f.project) li.append(el("span", "tag", "project"));
+      if (f.project) li.append(el("span", "tag", "proyecto"));
       li.append(el("span", "arrow", "›"));
       li.onclick = () => go(f.path);
       li.onkeydown = (e) => { if (e.key === "Enter") go(f.path); };
       list.append(li);
     }
-    if (!r.folders.length) list.append(el("li", "empty", "No folders in here. Pick this one or create a new one."));
-    if (r.more) list.append(el("li", "empty", "… and " + r.more + " more"));
+    if (!r.folders.length) list.append(el("li", "empty", "Aquí no hay carpetas. Elige esta o crea una nueva."));
+    if (r.more) list.append(el("li", "empty", "… y " + r.more + " más"));
     list.scrollTop = 0;
-    $(".fb-choose", d).textContent = "Use “" + r.name.split(" › ").pop() + "”";
+    $(".fb-choose", d).textContent = "Usar «" + r.name.split(" › ").pop() + "»";
   }
 
   return new Promise((resolve) => {
@@ -76,7 +76,7 @@ export function browseFolders(start) {
       try {
         const r = await api("/api/folders/new", { parent: current.path, name: inp.value });
         create.hidden = true;
-        toast("folder created: " + r.name);
+        toast("carpeta creada: " + r.name);
         go(r.path);
       } catch (e) { fail(e.message); }
     };

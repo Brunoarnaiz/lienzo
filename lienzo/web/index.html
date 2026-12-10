@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -24,34 +24,34 @@
 </main>
 
 <!-- sidebar: hives and loose sessions -->
-<aside class="sidebar" aria-label="Index">
+<aside class="sidebar" aria-label="Índice">
   <header class="sidebar-head">
     <h1><img src="/web/icon.svg" alt=""> Lienzo <span>v2</span></h1>
-    <div class="sub"><span class="dot" id="connection"></span><span id="summary">connecting…</span></div>
+    <div class="sub"><span class="dot" id="connection"></span><span id="summary">conectando…</span></div>
   </header>
   <div class="sidebar-actions">
-    <button class="btn light" id="btn-hive">+ Hive</button>
+    <button class="btn light" id="btn-hive">+ Colmena</button>
   </div>
   <div class="sidebar-scroll">
     <section class="group">
-      <h3>Hives</h3>
+      <h3>Colmenas</h3>
       <ul id="hive-list" class="list"></ul>
     </section>
     <section class="group">
-      <h3>Loose sessions <small>drag them into a hive</small></h3>
+      <h3>Sesiones sueltas <small>arrástralas a una colmena</small></h3>
       <ul id="loose-list" class="list"></ul>
     </section>
   </div>
   <footer class="sidebar-foot">
     <span id="data-dir"></span>
-    <span><kbd>/hive &lt;name&gt;</kbd> in any Claude session</span>
+    <span><kbd>/hive &lt;nombre&gt;</kbd> en cualquier sesión de Claude</span>
   </footer>
 </aside>
 
 <div class="zoom" aria-label="Zoom">
-  <button id="zoom-out" title="Zoom out">−</button>
-  <button id="zoom-reset" title="Back to start">⌂</button>
-  <button id="zoom-in" title="Zoom in">+</button>
+  <button id="zoom-out" title="Alejar">−</button>
+  <button id="zoom-reset" title="Volver al inicio">⌂</button>
+  <button id="zoom-in" title="Acercar">+</button>
 </div>
 
 <!-- one session, full screen: its notes and its terminal -->
@@ -65,12 +65,12 @@
     </div>
     <div class="detail-meta" id="detail-meta"></div>
     <div class="detail-buttons">
-      <button class="btn" id="edit-notes">Edit notes</button>
-      <button class="btn" id="save-notes" hidden>Save</button>
-      <button class="btn" id="cancel-edit" hidden>Cancel</button>
-      <button class="btn" id="remove-from-hive" title="Takes it out of the hive; its notes are kept">Remove from hive</button>
-      <button class="btn danger" id="close-session" hidden>Close session</button>
-      <button class="btn close" id="close-detail" title="Close (Esc)">✕</button>
+      <button class="btn" id="edit-notes">Editar notas</button>
+      <button class="btn" id="save-notes" hidden>Guardar</button>
+      <button class="btn" id="cancel-edit" hidden>Cancelar</button>
+      <button class="btn" id="remove-from-hive" title="La saca de la colmena; sus notas se conservan">Sacar de la colmena</button>
+      <button class="btn danger" id="close-session" hidden>Cerrar sesión</button>
+      <button class="btn close" id="close-detail" title="Cerrar (Esc)">✕</button>
     </div>
   </header>
   <div class="detail-body">
@@ -79,7 +79,7 @@
       <textarea id="notes-text" spellcheck="false" hidden></textarea>
       <div class="detail-path" id="notes-path"></div>
       <section class="detail-messages">
-        <h4>Messages</h4>
+        <h4>Mensajes</h4>
         <ul id="detail-messages"></ul>
       </section>
     </div>
@@ -88,7 +88,7 @@
       <div id="term"></div>
       <div class="term-notice" id="term-notice" hidden>
         <p id="term-notice-text"></p>
-        <button class="btn light" id="term-resume" hidden>Resume it in the background here</button>
+        <button class="btn light" id="term-resume" hidden>Reanudarla aquí en segundo plano</button>
       </div>
     </div>
   </div>
@@ -97,74 +97,74 @@
 <!-- dialogs -->
 <dialog id="dlg-hive" class="dlg">
   <form method="dialog">
-    <h3>New hive</h3>
-    <label>Name <input name="name" required maxlength="60" placeholder="backend, payments, website…" autocomplete="off"></label>
-    <div class="field">Folder its sessions will work in
+    <h3>Nueva colmena</h3>
+    <label>Nombre <input name="name" required maxlength="60" placeholder="backend, pagos, web…" autocomplete="off"></label>
+    <div class="field">Carpeta en la que trabajarán sus sesiones
       <div class="folder-picker">
         <input type="hidden" name="folder">
-        <span class="fp-icon" aria-hidden="true"></span><span class="fp-name">Desktop</span>
-        <button type="button" class="btn mini fp-change">Change…</button>
+        <span class="fp-icon" aria-hidden="true"></span><span class="fp-name">Escritorio</span>
+        <button type="button" class="btn mini fp-change">Cambiar…</button>
       </div>
     </div>
     <p class="err" hidden></p>
-    <menu><button value="cancel" class="btn" formnovalidate>Cancel</button><button value="ok" class="btn dark">Create</button></menu>
+    <menu><button type="button" class="btn dlg-cancel">Cancelar</button><button value="ok" class="btn dark">Crear</button></menu>
   </form>
 </dialog>
 
 <dialog id="dlg-session" class="dlg">
   <form method="dialog">
-    <h3>New session in <span class="dlg-hive-name"></span></h3>
-    <label>Name <input name="name" required maxlength="60" placeholder="api, front, tests…" autocomplete="off"></label>
-    <div class="field">Folder it will work in
+    <h3>Nueva sesión en <span class="dlg-hive-name"></span></h3>
+    <label>Nombre <input name="name" required maxlength="60" placeholder="api, front, tests…" autocomplete="off"></label>
+    <div class="field">Carpeta en la que trabajará
       <div class="folder-picker">
         <input type="hidden" name="folder">
-        <span class="fp-icon" aria-hidden="true"></span><span class="fp-name">Desktop</span>
-        <button type="button" class="btn mini fp-change">Change…</button>
+        <span class="fp-icon" aria-hidden="true"></span><span class="fp-name">Escritorio</span>
+        <button type="button" class="btn mini fp-change">Cambiar…</button>
       </div>
     </div>
-    <label>Task <small>(optional: leave it empty and the session starts idle, costing nothing, until you write to it)</small>
-      <textarea name="task" rows="5" placeholder="What should it do…"></textarea></label>
+    <label>Tarea <small>(opcional: si la dejas vacía, la sesión arranca en reposo, sin gastar nada, hasta que le escribas)</small>
+      <textarea name="task" rows="5" placeholder="Qué tiene que hacer…"></textarea></label>
     <div class="row">
-      <label>Model
+      <label>Modelo
         <select name="model">
-          <option value="">default</option>
+          <option value="">por defecto</option>
           <option value="opus">opus</option>
           <option value="sonnet">sonnet</option>
           <option value="haiku">haiku</option>
           <option value="fable">fable</option>
         </select></label>
-      <label>Permissions
+      <label>Permisos
         <select name="permissions">
-          <option value="">default</option>
+          <option value="">por defecto</option>
           <option value="acceptEdits">acceptEdits</option>
           <option value="auto">auto</option>
           <option value="plan">plan</option>
           <option value="manual">manual</option>
         </select></label>
     </div>
-    <p class="note">Launching marks this folder as trusted for Claude (as if you had answered “yes” to its trust prompt): only use folders you own.</p>
+    <p class="note">Lanzarla marca esta carpeta como de confianza para Claude (como si hubieras contestado «sí» a su pregunta de confianza): usa solo carpetas tuyas.</p>
     <p class="err" hidden></p>
-    <menu><button value="cancel" class="btn" formnovalidate>Cancel</button><button value="ok" class="btn dark">Launch</button></menu>
+    <menu><button type="button" class="btn dlg-cancel">Cancelar</button><button value="ok" class="btn dark">Lanzar</button></menu>
   </form>
 </dialog>
 
-<dialog id="dlg-folders" class="dlg dlg-wide" aria-label="Folder browser">
+<dialog id="dlg-folders" class="dlg dlg-wide" aria-label="Explorador de carpetas">
   <div class="fb">
-    <h3>Pick a folder</h3>
+    <h3>Elige una carpeta</h3>
     <div class="fb-shortcuts"></div>
-    <nav class="fb-crumbs" aria-label="You are here"></nav>
+    <nav class="fb-crumbs" aria-label="Estás aquí"></nav>
     <ul class="fb-list" role="listbox"></ul>
     <div class="fb-new" hidden>
-      <input placeholder="New folder name" maxlength="120" autocomplete="off">
-      <button type="button" class="btn dark mini fb-create">Create</button>
-      <button type="button" class="btn mini fb-new-cancel">Cancel</button>
+      <input placeholder="Nombre de la carpeta nueva" maxlength="120" autocomplete="off">
+      <button type="button" class="btn dark mini fb-create">Crear</button>
+      <button type="button" class="btn mini fb-new-cancel">Cancelar</button>
     </div>
     <p class="err" hidden></p>
     <menu>
-      <button type="button" class="btn fb-add">+ New folder</button>
+      <button type="button" class="btn fb-add">+ Carpeta nueva</button>
       <span class="spacer"></span>
-      <button type="button" class="btn fb-cancel">Cancel</button>
-      <button type="button" class="btn dark fb-choose">Use this folder</button>
+      <button type="button" class="btn fb-cancel">Cancelar</button>
+      <button type="button" class="btn dark fb-choose">Usar esta carpeta</button>
     </menu>
   </div>
 </dialog>

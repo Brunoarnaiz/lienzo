@@ -112,7 +112,7 @@ async function land(sid, from, target, at) {
   }
   // the sidebar: out of its hive (or off the board), it stays only in the list
   try {
-    if (from !== "board") { await api("/api/hive", { action: "remove", id: sid }); toast("out of the hive (its notes are kept)"); }
+    if (from !== "board") { await api("/api/hive", { action: "remove", id: sid }); toast("fuera de la colmena (sus notas se conservan)"); }
     if (forget.length) { delete st.S.layout[cardKey(sid)]; await api("/api/layout", { delete: forget }); }
     if (onBoard(sid)) await takeOffBoard(sid);
   } catch (err) { toast(err.message, true); }
@@ -134,7 +134,7 @@ export async function closeSession(sid) {
     pendingDelete.delete(sid);
     try {
       await api("/api/close", { id: sid, delete: true });
-      toast("“" + s.name + "” deleted from the list (its notes are kept in notes/loose)");
+      toast("«" + s.name + "» borrada de la lista (sus notas se conservan en notes/loose)");
       if (st.openDetail === sid) closeDetail();
     } catch (e) { toast(e.message, true); }
     return refresh();
@@ -142,9 +142,9 @@ export async function closeSession(sid) {
   if (s.alive) {
     try { await api("/api/close", { id: sid }); }
     catch (e) { return toast(e.message, true); }
-    toast("“" + s.name + "” stopped · click again within 3 s to delete it from the list too");
+    toast("«" + s.name + "» parada · pulsa otra vez antes de 3 s para borrarla también de la lista");
   } else {
-    toast("already stopped · click again within 3 s to delete it from the list");
+    toast("ya estaba parada · pulsa otra vez antes de 3 s para borrarla de la lista");
   }
   pendingDelete.set(sid, Date.now() + WINDOW);
   refresh();
@@ -164,18 +164,18 @@ export function paintCard(t, s, h, nm) {
   const head = el("div", "card-head");
   head.append(el("span", "state-dot " + s.state), el("span", "name", s.name), el("span", "state " + s.state, STATE_TEXT[s.state] || s.state));
   if (closable(s)) {
-    const b = el("button", "card-close" + (armed(s.id) ? " armed" : ""), armed(s.id) ? "delete" : "✕");
-    b.title = armed(s.id) ? "Delete it from the list (claude rm)" : (s.alive ? "Close the session (claude stop)" : "Delete it from the list");
+    const b = el("button", "card-close" + (armed(s.id) ? " armed" : ""), armed(s.id) ? "borrar" : "✕");
+    b.title = armed(s.id) ? "Borrarla de la lista (claude rm)" : (s.alive ? "Cerrar la sesión (claude stop)" : "Borrarla de la lista");
     b.onclick = (e) => { e.stopPropagation(); closeSession(s.id); };
     head.append(b);
   }
   const sub = el("div", "card-sub");
   sub.append(el("span", null, s.cwd || "—"));
-  if (s.kind === "terminal") sub.append(el("span", null, "· in a terminal"));
+  if (s.kind === "terminal") sub.append(el("span", null, "· en una terminal"));
   else if (s.job) sub.append(el("span", null, "· " + s.job));
   const md = el("div", "card-md md");
-  md.innerHTML = h.slug ? MD.render(s.notes || "_(empty notes)_")
-    : MD.render("_Loose on the board, no hive: no notes and no wires. Drag it into a hive to give it both._");
+  md.innerHTML = h.slug ? MD.render(s.notes || "_(notas vacías)_")
+    : MD.render("_Suelta en el lienzo, sin colmena: sin notas ni conexiones. Arrástrala a una colmena para darle las dos cosas._");
   const foot = el("div", "card-foot");
   const u = el("span", "last");
   if (last) {
@@ -183,13 +183,13 @@ export function paintCard(t, s, h, nm) {
     const other = mine ? (nm.get(last.to) || last.recipient) : (nm.get(last.from) || "?");
     u.append(el("b", null, mine ? "→ " + other : "← " + other), document.createTextNode(" " + last.text));
   } else {
-    u.textContent = s.detail || "no messages yet";
+    u.textContent = s.detail || "aún sin mensajes";
   }
   foot.append(u, el("span", null, when));
   t.append(head, sub, md, foot);
   if (h.slug) {
     const plug = el("span", "plug");
-    plug.title = "Drag onto another session of the hive to wire them up";
+    plug.title = "Arrástralo sobre otra sesión de la colmena para conectarlas";
     plug.addEventListener("pointerdown", (e) => startWire(e, s.id, h.slug));
     plug.addEventListener("click", (e) => e.stopPropagation());
     plug.addEventListener("dragstart", (e) => e.preventDefault());
@@ -205,7 +205,7 @@ export async function putOnBoard(sid, from, x, y) {
     const pos = { x: Math.round(x), y: Math.round(y) };
     st.S.layout[boardKey(sid)] = pos;
     await api("/api/layout", { pos: { [boardKey(sid)]: pos } });
-    if (from && from !== "board") toast("out of the hive: it is loose on the board now (its notes are kept)");
+    if (from && from !== "board") toast("fuera de la colmena: ahora está suelta en el lienzo (sus notas se conservan)");
   } catch (e) { toast(e.message, true); }
   refresh();
 }

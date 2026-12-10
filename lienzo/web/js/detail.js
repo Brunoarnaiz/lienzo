@@ -40,7 +40,7 @@ function meta(pairs) {
 
 export function paintDetail() {
   const [h, s] = find(st.openDetail);
-  if (!s) { closeDetail(); return toast("that session isn't in any hive anymore"); }
+  if (!s) { closeDetail(); return toast("esa sesión ya no está en ninguna colmena"); }
   const nm = names();
   const ms = h.messages.filter((m) => m.from === s.id || m.to === s.id).reverse();
   const sig = JSON.stringify([h.slug, h.wires, s, ms.length, st.editing, armed(s.id)]);
@@ -49,8 +49,8 @@ export function paintDetail() {
   const off = $("#close-session");
   off.hidden = !closable(s);
   off.classList.toggle("armed", armed(s.id));
-  off.textContent = armed(s.id) ? "Click again: delete from the list" : (s.alive ? "Close session" : "Delete from the list");
-  off.title = s.alive ? "Like Ctrl+X in claude agents: stops it (claude stop); again within 3 s deletes it from the list" : "claude rm: removes it from the list";
+  off.textContent = armed(s.id) ? "Pulsa otra vez: borrar de la lista" : (s.alive ? "Cerrar sesión" : "Borrar de la lista");
+  off.title = s.alive ? "Como Ctrl+X en claude agents: la para (claude stop); otra vez antes de 3 s la borra de la lista" : "claude rm: la quita de la lista";
   $("#detail-dot").className = "state-dot " + s.state;
   $("#detail-name").textContent = s.name;
   $("#detail-state").textContent = STATE_TEXT[s.state] || s.state;
@@ -60,23 +60,23 @@ export function paintDetail() {
   const ul = $("#detail-messages");
   ul.innerHTML = "";
   if (!h.slug) {                               // loose on the board: no notes and no hive messages
-    meta([["folder", s.cwd || "—"]]);
+    meta([["carpeta", s.cwd || "—"]]);
     $("#detail-md").innerHTML = MD.render("_Without a hive it has no notes and no wires. Drag it into a hive (or click its name in the sidebar) to give it both._\n\n" + (s.detail ? "**Latest:** " + s.detail : ""));
     $("#notes-path").textContent = "";
-    ul.append(el("li", "empty", "Messages are only recorded between sessions of a hive."));
+    ul.append(el("li", "empty", "Los mensajes solo se registran entre sesiones de una colmena."));
     return;
   }
   const peers = wiresOf(h, s.id).map((o) => nm.get(o) || o.slice(0, 8));
   meta([
-    ["folder", s.cwd || "—"],
+    ["carpeta", s.cwd || "—"],
     ...(s.job ? [["job", s.job]] : []),
-    ...(s.address ? [["address", s.address]] : []),
-    ["notes", ago(s.notes_mtime) || "—"],
-    ["talks to", (h.wires || []).length ? (peers.length ? peers.join(", ") : "nobody (no wires)") : "the whole hive"],
+    ...(s.address ? [["dirección", s.address]] : []),
+    ["notas", ago(s.notes_mtime) || "—"],
+    ["habla con", (h.wires || []).length ? (peers.length ? peers.join(", ") : "nadie (sin conexiones)") : "toda la colmena"],
   ]);
   if (!st.editing) $("#detail-md").innerHTML = MD.render(s.notes || "_(empty notes)_");
   $("#notes-path").textContent = s.notes_path;
-  if (!ms.length) ul.append(el("li", "empty", "It hasn't talked to anyone in the hive yet."));
+  if (!ms.length) ul.append(el("li", "empty", "Aún no ha hablado con nadie de la colmena."));
   for (const m of ms.slice(0, 40)) {
     const li = el("li");
     const who = el("div", "who");
@@ -108,14 +108,14 @@ export function initDetail() {
       const [, s] = find(st.openDetail);
       if (s) s.notes = $("#notes-text").value;
       editMode(false);
-      toast("notes saved");
+      toast("notas guardadas");
       refresh();
     } catch (e) { toast(e.message, true); }
   };
   $("#remove-from-hive").onclick = (e) => confirmTwice(e.currentTarget, "Sure? Click again", async () => {
     try {
       await api("/api/hive", { action: "remove", id: st.openDetail });
-      toast("out of the hive (its notes are kept in notes/loose)");
+      toast("fuera de la colmena (sus notas se conservan en notes/loose)");
       closeDetail();
       refresh();
     } catch (err) { toast(err.message, true); }

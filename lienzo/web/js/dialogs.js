@@ -9,8 +9,9 @@ function dialog(d, onSubmit, folder) {
   err.hidden = true;
   f.reset();
   setUpPickers(f, folder);
+  // Cancelar es type="button": así Intro envía con Crear/Lanzar (el botón de envío por defecto)
+  $(".dlg-cancel", f).onclick = () => d.close();
   f.onsubmit = async (e) => {
-    if (e.submitter && e.submitter.value === "cancel") return;
     e.preventDefault();
     const btn = $('button[value="ok"]', f);
     btn.disabled = true;
@@ -25,19 +26,19 @@ function dialog(d, onSubmit, folder) {
 export function sessionDialog(slug) {
   const h = st.S.hives.find((x) => x.slug === slug);
   const d = $("#dlg-session");
-  $(".dlg-hive-name", d).textContent = "“" + h.name + "”";
+  $(".dlg-hive-name", d).textContent = "«" + h.name + "»";
   // defaults to its hive's folder (which is the Desktop unless another one was picked)
   dialog(d, async (v) => {
-    toast("launching “" + v.name + "”…");
+    toast("lanzando «" + v.name + "»…");
     const r = await api("/api/launch", { hive: slug, name: v.name, folder: v.folder, task: v.task, model: v.model, permissions: v.permissions });
-    toast("“" + r.name + "” running in the background · job " + r.job);
+    toast("«" + r.name + "» en marcha en segundo plano · job " + r.job);
   }, h.folder_abs || st.S.desktop);
 }
 
 export function initDialogs() {
   $("#btn-hive").onclick = () => dialog($("#dlg-hive"), async (v) => {
     const r = await api("/api/hive", { action: "create", name: v.name, folder: v.folder });
-    toast("hive “" + v.name + "” created");
+    toast("colmena «" + v.name + "» creada");
     setTimeout(() => centerHive(r.slug), 600);
   }, st.S && st.S.desktop);
 }

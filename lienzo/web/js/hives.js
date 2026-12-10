@@ -15,21 +15,21 @@ export function newPanel(h) {
   head.append(el("span", "hex"));
   const title = el("div", "hive-title");
   const h2 = el("h2");
-  h2.title = "Double-click to rename";
+  h2.title = "Doble clic para renombrar";
   title.append(h2, el("div", "path"));
-  const plus = el("button", "btn dark mini", "+ session");
+  const plus = el("button", "btn dark mini", "+ sesión");
   plus.onclick = () => sessionDialog(p.dataset.slug);
   const menu = el("div", "hive-menu");
   const dots = el("button", "btn mini", "⋯");
-  dots.title = "More";
+  dots.title = "Más";
   dots.onclick = (e) => { e.stopPropagation(); hiveMenu(menu, p.dataset.slug); };
   menu.append(dots);
   head.append(title, plus, menu);
   const body = el("div", "hive-body");
   const chat = el("footer", "hive-chat");
-  chat.append(el("h4", null, "Conversation"), el("ul"));
+  chat.append(el("h4", null, "Conversación"), el("ul"));
   const grip = el("span", "hive-grip");
-  grip.title = "Drag to resize the hive";
+  grip.title = "Arrastra para cambiar el tamaño de la colmena";
   p.append(head, body, chat, grip);
 
   h2.addEventListener("dblclick", () => rename(h2, p.dataset.slug));
@@ -183,18 +183,18 @@ function hiveMenu(menu, slug) {
   closePops();
   const h = st.S.hives.find((x) => x.slug === slug);
   const pop = el("div", "pop");
-  const center = el("button", null, "Center on screen");
+  const center = el("button", null, "Centrar en pantalla");
   center.onclick = () => { closePops(); centerHive(slug); };
-  const copy = el("button", null, "Copy “/hive " + slug + "”");
-  copy.onclick = () => { navigator.clipboard.writeText("/hive " + slug); toast("copied: paste it into any Claude session"); closePops(); };
-  const del = el("button", "danger", "Move to trash");
+  const copy = el("button", null, "Copiar «/hive " + slug + "»");
+  copy.onclick = () => { navigator.clipboard.writeText("/hive " + slug); toast("copiado: pégalo en cualquier sesión de Claude"); closePops(); };
+  const del = el("button", "danger", "Mover a la papelera");
   del.onclick = (e) => {
     e.stopPropagation();
-    confirmTwice(del, "Sure? Click again", async () => {
+    confirmTwice(del, "¿Seguro? Pulsa otra vez", async () => {
       closePops();
       try {
         const r = await api("/api/hive", { action: "delete", slug });
-        toast("“" + h.name + "” moved to the trash" + (r.trash ? ": " + r.trash : ""));
+        toast("«" + h.name + "» movida a la papelera" + (r.trash ? ": " + r.trash : ""));
         refresh();
       } catch (err) { toast(err.message, true); }
     });
@@ -216,7 +216,7 @@ export async function addToHive(slug, sid, pos = null) {
       await api("/api/layout", { delete: [cardKey(sid)] });
     }
     if (onBoard(sid)) await takeOffBoard(sid);
-    toast("session added");
+    toast("sesión añadida");
     refresh();
   } catch (e) { toast(e.message, true); }
 }

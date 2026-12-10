@@ -28,11 +28,11 @@ export function startWire(ev, sid, slug) {
     drawLines();
     if (e.type !== "pointerup" || !t || t.dataset.sid === sid) return;
     const [h, other] = find(t.dataset.sid);
-    if (!h || h.slug !== slug) return toast("only sessions in the same hive can be wired", true);
+    if (!h || h.slug !== slug) return toast("solo se pueden conectar sesiones de la misma colmena", true);
     try {
       await api("/api/hive", { action: "connect", slug, a: sid, b: t.dataset.sid });
       const [, me] = find(sid);
-      toast("wired: “" + me.name + "” ⟷ “" + other.name + "”");
+      toast("conectadas: «" + me.name + "» ⟷ «" + other.name + "»");
     } catch (err) { toast(err.message, true); }
     refresh();
   };
@@ -50,7 +50,7 @@ export function initWires() {
     const { slug, a, b } = g.dataset;
     try {
       await api("/api/hive", { action: "disconnect", slug, a, b });
-      toast("wire removed");
+      toast("conexión quitada");
     } catch (err) { toast(err.message, true); }
     refresh();
   });
@@ -92,7 +92,7 @@ export function drawLines() {
     if (!ta || !tb || !ta.isConnected || !tb.isConnected) continue;
     const { pa, pb, d } = wirePath(ta, tb);
     html += `<g class="wire-g" data-slug="${esc(h.slug)}" data-a="${esc(a)}" data-b="${esc(b)}">` +
-      `<title>“${esc(nm.get(a) || a.slice(0, 8))}” ⟷ “${esc(nm.get(b) || b.slice(0, 8))}” · click to remove the wire</title>` +
+      `<title>«${esc(nm.get(a) || a.slice(0, 8))}» ⟷ «${esc(nm.get(b) || b.slice(0, 8))}» · pincha para quitar la conexión</title>` +
       `<path class="wire-halo" d="${d}"></path><path class="wire" d="${d}"></path><path class="wire-hit" d="${d}"></path>` +
       `<circle class="wire-end" cx="${pa.x}" cy="${pa.y}" r="4.5"></circle><circle class="wire-end" cx="${pb.x}" cy="${pb.y}" r="4.5"></circle></g>`;
   }

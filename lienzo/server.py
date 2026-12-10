@@ -207,7 +207,7 @@ def hive_action(b):
         return hives.connect(b.get("slug"), b.get("a"), b.get("b"))
     if a == "disconnect":
         return hives.disconnect(b.get("slug"), b.get("a"), b.get("b"))
-    raise ValueError("unknown action: %r" % a)
+    raise ValueError("acción desconocida: %r" % a)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -310,21 +310,21 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if not self._host_ok() or not self._origin_ok() or not secrets.compare_digest(self.headers.get("X-Lienzo") or "", TOKEN):
-            return self._json(403, {"error": "request not allowed"})
+            return self._json(403, {"error": "petición no permitida"})
         if not (self.headers.get("Content-Type") or "").startswith("application/json"):
-            return self._json(415, {"error": "JSON only"})
+            return self._json(415, {"error": "solo JSON"})
         try:
             n = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             n = -1
         if n < 0 or n > BODY_MAX:
-            return self._json(413, {"error": "too large"})
+            return self._json(413, {"error": "demasiado grande"})
         try:
             body = json.loads(self.rfile.read(n) or b"{}")
             if not isinstance(body, dict):
-                raise ValueError("expected an object")
+                raise ValueError("se esperaba un objeto")
         except ValueError as exc:
-            return self._json(400, {"error": "unreadable JSON: %s" % exc})
+            return self._json(400, {"error": "JSON ilegible: %s" % exc})
         path = self.path.split("?", 1)[0]
         try:
             if path == "/api/hive":
@@ -343,7 +343,7 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/layout":
                 res = store.save_layout(body.get("pos"), body.get("delete") or ())
             else:
-                return self._json(404, {"error": "not found"})
+                return self._json(404, {"error": "no encontrado"})
         except (ValueError, KeyError, TypeError) as exc:
             return self._json(400, {"error": str(exc)})
         except Exception as exc:                      # noqa: BLE001

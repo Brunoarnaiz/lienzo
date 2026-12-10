@@ -11,16 +11,16 @@ export function paintSidebar() {
   const all = S.hives.flatMap((h) => h.sessions);
   const working = all.filter((s) => s.state === "working").length;
   const needYou = all.filter((s) => s.state === "needs-you").length;
-  $("#summary").textContent = `${plural(S.hives.length, "hive", "hives")} · ${plural(all.length, "session", "sessions")} · ${working} working` +
-    (needYou ? ` · ${needYou} need${needYou === 1 ? "s" : ""} you` : "");
-  $("#data-dir").textContent = "data in " + S.data;
+  $("#summary").textContent = `${plural(S.hives.length, "colmena", "colmenas")} · ${plural(all.length, "sesión", "sesiones")} · ${working} trabajando` +
+    (needYou ? ` · ${needYou} te necesita${needYou === 1 ? "" : "n"}` : "");
+  $("#data-dir").textContent = "datos en " + S.data;
 
   const lh = $("#hive-list");
   const fh = JSON.stringify(S.hives.map((h) => [h.slug, h.name, h.sessions.map((s) => s.state)]));
   if (painted.get(lh) !== fh) {
     painted.set(lh, fh);
     lh.innerHTML = "";
-    if (!S.hives.length) lh.append(el("li", "empty", "None yet. Create one with “+ Hive”."));
+    if (!S.hives.length) lh.append(el("li", "empty", "Aún no hay ninguna. Crea una con «+ Colmena»."));
     for (const h of S.hives) {
       const li = el("li");
       const dots = el("span", "dots");
@@ -36,13 +36,13 @@ export function paintSidebar() {
   if (painted.get(ll) !== fl) {
     painted.set(ll, fl);
     ll.innerHTML = "";
-    if (!S.loose.length) ll.append(el("li", "empty", "Every Claude session you have is in a hive."));
+    if (!S.loose.length) ll.append(el("li", "empty", "Todas tus sesiones de Claude están en una colmena."));
     for (const s of S.loose) {
       const li = el("li");
       li.draggable = true;
-      li.title = s.cwd + " — drag it into a hive or onto the board, or click to choose";
+      li.title = s.cwd + " — arrástrala a una colmena o al lienzo, o pincha para elegir";
       li.append(el("span", "state-dot " + s.state), el("span", "name", s.name),
-        el("span", "meta", (onBoard(s.id) ? "on the board · " : "") + (s.kind === "job" ? "background" : "terminal")));
+        el("span", "meta", (onBoard(s.id) ? "en el lienzo · " : "") + (s.kind === "job" ? "segundo plano" : "terminal")));
       li.addEventListener("dragstart", (e) => { e.dataTransfer.setData("text/x-session", s.id); e.dataTransfer.effectAllowed = "copyMove"; });
       li.onclick = (e) => { e.stopPropagation(); chooseHive(li, s); };
       ll.append(li);
@@ -55,8 +55,8 @@ function chooseHive(li, s) {
   const pop = el("div", "pop");
   const r = li.getBoundingClientRect();
   Object.assign(pop.style, { position: "fixed", left: r.right + 8 + "px", top: r.top + "px", zIndex: 70 });
-  pop.append(el("div", "pop-title", "Move “" + s.name + "” to…"));
-  const boardB = el("button", null, onBoard(s.id) ? "◻ Show it on the board" : "◻ The board, no hive");
+  pop.append(el("div", "pop-title", "Mover «" + s.name + "» a…"));
+  const boardB = el("button", null, onBoard(s.id) ? "◻ Verla en el lienzo" : "◻ El lienzo, sin colmena");
   boardB.onclick = () => {
     closePops();
     if (onBoard(s.id)) return centerCard(s.id);

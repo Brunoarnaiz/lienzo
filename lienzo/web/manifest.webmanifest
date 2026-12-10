@@ -1,7 +1,7 @@
 {
   "name": "Lienzo",
   "short_name": "Lienzo",
-  "description": "A canvas for running a team of Claude Code sessions",
+  "description": "Un lienzo para llevar un equipo de sesiones de Claude Code",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f6f5f1",

@@ -201,7 +201,7 @@ class TestHooks(Base):
         hives.add("two", sid(4), name="other")
         with self.assertRaises(ValueError) as cm:
             hives.connect("one", sid(1), sid(4))
-        self.assertIn("same hive", str(cm.exception))
+        self.assertIn("misma colmena", str(cm.exception))
         with self.assertRaises(ValueError):
             hives.connect("one", sid(1), sid(1))
         hives.connect("one", sid(1), sid(3))                # repeated: no duplicate
@@ -518,7 +518,7 @@ class TestLaunch(Base):
         live_session(2, "front", bg=False)
         with self.assertRaises(ValueError) as cm:
             launch.close(sid(2))
-        self.assertIn("regular terminal", str(cm.exception))
+        self.assertIn("terminal normal", str(cm.exception))
         with self.assertRaises(ValueError):
             launch.close(sid(7))
         self.assertEqual(calls(), [])
@@ -529,7 +529,7 @@ class TestLaunch(Base):
         hives.add("one", sid(1))
         with self.assertRaises(ValueError) as cm:
             launch.launch("one", "API")
-        self.assertIn("already a session", str(cm.exception))
+        self.assertIn("ya hay una sesión", str(cm.exception))
         self.assertEqual(calls(), [])
 
     def test_launch_validates(self):

@@ -21,7 +21,7 @@ SHORTCUTS = (("Desktop", lambda: config.DESKTOP),
 def normal(path):
     path = os.path.abspath(os.path.expanduser(str(path or "").strip() or config.DESKTOP))
     if not os.path.isdir(path):
-        raise ValueError("that folder no longer exists: %s" % pretty(path))
+        raise ValueError("esa carpeta ya no existe: %s" % pretty(path))
     return path
 
 
@@ -68,7 +68,7 @@ def listing(path=None, hidden=False):
                 found.append({"name": e.name, "path": e.path,
                               "project": os.path.exists(os.path.join(e.path, ".git"))})
     except PermissionError:
-        raise ValueError("you don't have permission to see what is in %s" % pretty(path)) from None
+        raise ValueError("no tienes permiso para ver qué hay en %s" % pretty(path)) from None
     found.sort(key=lambda c: c["name"].lower())
     shortcuts: list[dict[str, str]] = []
     for name, where in SHORTCUTS:
@@ -85,12 +85,12 @@ def new(parent, name):
     parent = normal(parent)
     name = " ".join(str(name or "").split())
     if not name or name in (".", "..") or "/" in name or name.startswith(".") or len(name) > 120:
-        raise ValueError("that name won't do for a folder (no “/”, and it can't start with a dot)")
+        raise ValueError("ese nombre no vale para una carpeta (sin «/» y sin empezar por punto)")
     path = os.path.join(parent, name)
     if os.path.exists(path):
-        raise ValueError("there is already something called “%s” in %s" % (name, pretty(parent)))
+        raise ValueError("ya hay algo llamado «%s» en %s" % (name, pretty(parent)))
     try:
         os.mkdir(path)
     except OSError as exc:
-        raise ValueError("I couldn't create it: %s" % exc.strerror) from exc
+        raise ValueError("no pude crearla: %s" % exc.strerror) from exc
     return {"ok": True, "path": path, "name": pretty(path)}

@@ -73,7 +73,7 @@ body.wiring .card.target { box-shadow: 0 0 0 2px var(--honey), 0 18px 40px -24px
 /* ── loose sessions placed on the board ───────────────────────────────────── */
 .card.on-board { position: absolute; width: 340px; z-index: 5; }
 .card.on-board::before {
-  content: "loose · no hive"; position: absolute; top: -20px; left: 4px; font: 600 10px var(--mono);
+  content: "suelta · sin colmena"; position: absolute; top: -20px; left: 4px; font: 600 10px var(--mono);
   letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3);
 }
 

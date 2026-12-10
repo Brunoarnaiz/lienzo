@@ -60,7 +60,7 @@ def is_trusted(path):
 def trust(path):
     """Records the folder (and its repo's root) as trusted. Returns the ones it changed."""
     if not os.path.isdir(path):
-        raise ValueError("the folder %s does not exist" % path)
+        raise ValueError("la carpeta %s no existe" % path)
     file = config_file()
     try:
         with open(file, encoding="utf-8") as fh:
@@ -68,9 +68,9 @@ def trust(path):
     except FileNotFoundError:
         data = {}
     except (OSError, ValueError) as exc:
-        raise ValueError("I can't read %s (%s): leaving it alone" % (config.tilde(file), exc)) from exc
+        raise ValueError("no puedo leer %s (%s): no lo toco" % (config.tilde(file), exc)) from exc
     if not isinstance(data, dict):
-        raise ValueError("%s doesn't have the expected shape: leaving it alone" % config.tilde(file))
+        raise ValueError("%s no tiene la forma esperada: no lo toco" % config.tilde(file))
     projects = data.setdefault("projects", {})
     changed = []
     for c in keys_for(path):
