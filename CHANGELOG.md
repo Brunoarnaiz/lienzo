@@ -5,6 +5,15 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.2] — 2026-12-10
+
+### Fixed
+- **The Claude Code logo and frames came out in strips in the session's terminal.** xterm.js was
+  using its DOM renderer, which takes box-drawing and block characters from the font, and IBM Plex
+  Mono lacks the block ones. The terminal now loads `@xterm/addon-webgl` 0.18.0, which draws those
+  characters itself, cell-exact; without WebGL (or if the GPU drops the context) it goes back to the
+  DOM renderer. It also waits for the font before opening, since xterm measures the cell only once.
+
 ## [0.7.1] — 2026-12-10
 
 ### Fixed

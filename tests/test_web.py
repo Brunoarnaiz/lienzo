@@ -307,6 +307,23 @@ class TestWeb(unittest.TestCase):
         expect(self.page.locator("#detail")).to_be_hidden()
         expect(self.card(1).locator(".card-md")).to_contain_text("trying Lienzo out")
 
+    def test_terminal_draws_with_webgl_or_falls_back_to_the_dom(self):
+        """Con WebGL, xterm dibuja él mismo los caracteres de bloque y caja (el logo de Claude Code);
+        sin WebGL se queda con el renderizador DOM. En los dos casos la terminal se pinta y sin errores."""
+        live_session(1, "api")
+        self.hive("one", 1)
+        self.open()
+        self.card(1).locator(".card-md").click()
+        expect(self.page.locator("#term .xterm")).to_be_visible()
+        if self.page.evaluate("!!document.createElement('canvas').getContext('webgl2')"):
+            expect(self.page.locator("#term .xterm-screen canvas")).not_to_have_count(0)
+            expect(self.page.locator("#term .xterm-rows")).to_have_count(0)
+        else:
+            expect(self.page.locator("#term .xterm-rows")).to_have_count(1)
+        self.page.locator("#close-detail").click()      # Escape, con el foco en la terminal, es para Claude
+        expect(self.page.locator("#detail")).to_be_hidden()
+        expect(self.page.locator("#term .xterm")).to_have_count(0)
+
     def test_changes_arrive_without_polling(self):
         """The server pushes (/api/events): the page doesn't ask every 2 s."""
         live_session(1, "api")

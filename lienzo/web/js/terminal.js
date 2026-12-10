@@ -2,11 +2,14 @@
 import { $, TOKEN, st } from "./base.js";
 
 let term = null, fit = null, ws = null, ro = null;
+let gen = 0;               // each connectTerm/closeTerm bumps it: a connect still waiting for the font gives up
+const FONT = '"IBM Plex Mono", "Ubuntu Mono", monospace', FONT_SIZE = 13;
 
 // while the terminal is connected the page never reloads itself (it would cut off your typing)
 export const terminalConnected = () => !!(ws && ws.readyState === 1);
 
 export function closeTerm() {
+  gen++;
   if (ro) { ro.disconnect(); ro = null; }
   if (ws) { ws.onclose = null; try { ws.close(); } catch (e) { /* already closed */ } ws = null; }
   if (term) { term.dispose(); term = null; }
@@ -20,18 +23,30 @@ function termNotice(msg, resumable) {
   $("#term-notice").hidden = false;
 }
 
-export function connectTerm(sid, resume) {
+export async function connectTerm(sid, resume) {
   closeTerm();
+  const mine = gen;
   $("#term-cmd").textContent = "terminal";
   $("#term-status").textContent = "conectando…";
+  // xterm measures the cell once, when it opens: with the fallback font the columns come out wrong
+  try { await document.fonts.load(FONT_SIZE + "px " + FONT.split(",")[0]); } catch (e) { /* no font: the fallback */ }
+  if (mine !== gen) return;
   term = new Terminal({
-    fontFamily: '"IBM Plex Mono", "Ubuntu Mono", monospace', fontSize: 13, cursorBlink: true, scrollback: 5000,
+    fontFamily: FONT, fontSize: FONT_SIZE, cursorBlink: true, scrollback: 5000,
     allowProposedApi: true, theme: { background: "#0b0b0b", foreground: "#f3f3f3", cursor: "#f5b83d", selectionBackground: "#5a4a20" },
   });
   fit = new FitAddon.FitAddon();
   term.loadAddon(fit);
   try { term.loadAddon(new Unicode11Addon.Unicode11Addon()); term.unicode.activeVersion = "11"; } catch (e) { /* no unicode11 */ }
   term.open($("#term"));
+  // WebGL draws box-drawing and block characters itself (the Claude Code logo, its frames): the DOM
+  // renderer takes them from the font, and IBM Plex Mono lacks the block ones, so they came out in
+  // strips. Without WebGL, or if the GPU drops the context, xterm goes back to the DOM renderer.
+  try {
+    const gl = new WebglAddon.WebglAddon();
+    gl.onContextLoss(() => gl.dispose());
+    term.loadAddon(gl);
+  } catch (e) { /* no WebGL: the DOM renderer */ }
   try { fit.fit(); } catch (e) { /* no size yet */ }
   const q = new URLSearchParams({ id: sid, cols: term.cols, rows: term.rows });
   if (resume) q.set("resume", "1");
