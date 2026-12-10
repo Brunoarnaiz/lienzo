@@ -12,10 +12,10 @@ from . import config
 
 MAX_FOLDERS = 400
 
-SHORTCUTS = (("Desktop", lambda: config.DESKTOP),
-             ("Home", lambda: config.HOME),
-             ("Documents", lambda: config.xdg_dir("DOCUMENTS", "Documents", "Documentos")),
-             ("Downloads", lambda: config.xdg_dir("DOWNLOAD", "Downloads", "Descargas")))
+SHORTCUTS = (("Escritorio", lambda: config.DESKTOP),
+             ("Carpeta personal", lambda: config.HOME),
+             ("Documentos", lambda: config.xdg_dir("DOCUMENTS", "Documents", "Documentos")),
+             ("Descargas", lambda: config.xdg_dir("DOWNLOAD", "Downloads", "Descargas")))
 
 
 def normal(path):
@@ -29,10 +29,10 @@ def pretty(path):
     """“Desktop › my-app”, “Home › projects”, or the path as is outside your home folder."""
     path = os.path.abspath(path)
     if path == config.HOME:
-        return "Home"
+        return "Carpeta personal"
     if path == config.DESKTOP or path.startswith(config.DESKTOP + "/"):
         rest = os.path.relpath(path, config.DESKTOP)
-        return "Desktop" + ("" if rest == "." else " › " + rest.replace("/", " › "))
+        return "Escritorio" + ("" if rest == "." else " › " + rest.replace("/", " › "))
     if path.startswith(config.HOME + "/"):
         return " › ".join(os.path.relpath(path, config.HOME).split("/"))
     return path
@@ -41,14 +41,14 @@ def pretty(path):
 def crumbs(path):
     """The steps to go up from `path`: inside your home folder they start at “Home”."""
     if path == config.HOME or path.startswith(config.HOME + "/"):
-        out, current = [{"name": "Home", "path": config.HOME}], config.HOME
+        out, current = [{"name": "Carpeta personal", "path": config.HOME}], config.HOME
         parts = [] if path == config.HOME else os.path.relpath(path, config.HOME).split("/")
     else:
         out, current = [{"name": "Computer", "path": "/"}], "/"
         parts = [p for p in path.split("/") if p]
     for p in parts:
         current = os.path.join(current, p)
-        out.append({"name": "Desktop" if current == config.DESKTOP else p, "path": current})
+        out.append({"name": "Escritorio" if current == config.DESKTOP else p, "path": current})
     return out
 
 

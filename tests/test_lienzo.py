@@ -713,14 +713,14 @@ class TestFolders(Base):
     def test_the_desktop_by_default(self):
         r = folders.listing()
         self.assertEqual(r["path"], DESKTOP)
-        self.assertEqual(r["name"], "Desktop")
+        self.assertEqual(r["name"], "Escritorio")
         self.assertEqual([c["name"] for c in r["folders"]], ["my-app", "web", "zeta"])
         self.assertEqual([c["project"] for c in r["folders"]], [False, True, False])
-        self.assertEqual(r["shortcuts"][0], {"name": "Desktop", "path": DESKTOP})
+        self.assertEqual(r["shortcuts"][0], {"name": "Escritorio", "path": DESKTOP})
 
     def test_inside_and_hidden(self):
         r = folders.listing(os.path.join(DESKTOP, "zeta", "inside"))
-        self.assertEqual(r["name"], "Desktop › zeta › inside")
+        self.assertEqual(r["name"], "Escritorio › zeta › inside")
         self.assertEqual(r["up"], os.path.join(DESKTOP, "zeta"))
         self.assertIn(".hidden", [c["name"] for c in folders.listing(DESKTOP, hidden=True)["folders"]])
         with self.assertRaises(ValueError):
@@ -729,7 +729,7 @@ class TestFolders(Base):
     def test_new(self):
         r = folders.new(DESKTOP, "My project")
         self.assertTrue(os.path.isdir(os.path.join(DESKTOP, "My project")))
-        self.assertEqual(r["name"], "Desktop › My project")
+        self.assertEqual(r["name"], "Escritorio › My project")
         for bad in ("", "..", "a/b", ".hidden-one", "My project"):
             with self.assertRaises(ValueError, msg=bad):
                 folders.new(DESKTOP, bad)
